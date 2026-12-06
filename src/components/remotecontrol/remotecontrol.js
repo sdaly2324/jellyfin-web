@@ -679,16 +679,25 @@ export default function () {
         onPlaylistUpdate();
     }
 
-    function onTimeUpdate() {
-        const now = new Date().getTime();
+    function showPlayerPosition(player) {
+        lastUpdateTime = new Date().getTime();
+        currentRuntimeTicks = playbackManager.duration(player);
+        const positionTicks = playbackManager.currentTime(player) * 10000;
+        updateTimeDisplay(positionTicks, currentRuntimeTicks);
+        updateChapterDisplay(dlg, playbackManager.currentItem(player), positionTicks);
+    }
 
-        if (now - lastUpdateTime >= 700) {
-            lastUpdateTime = now;
-            const player = this;
-            currentRuntimeTicks = playbackManager.duration(player);
-            const positionTicks = playbackManager.currentTime(player) * 10000;
-            updateTimeDisplay(positionTicks, currentRuntimeTicks);
-            updateChapterDisplay(dlg, playbackManager.currentItem(player), positionTicks);
+    function onTimeUpdate() {
+        const player = this;
+        const sinceLastUpdate = new Date().getTime() - lastUpdateTime;
+        clearTimeout(pendingTimeUpdate);
+
+        if (sinceLastUpdate >= 700) {
+            showPlayerPosition(player);
+        } else {
+            // A seek while paused fires a single timeupdate. If the throttle drops it, nothing follows
+            // and the page keeps the old time and chapter, so show the latest one when the window ends.
+            pendingTimeUpdate = setTimeout(() => showPlayerPosition(player), 700 - sinceLastUpdate);
         }
     }
 
@@ -713,6 +722,7 @@ export default function () {
             Events.off(player, 'pause', onPlayPauseStateChanged);
             Events.off(player, 'unpause', onPlayPauseStateChanged);
             Events.off(player, 'timeupdate', onTimeUpdate);
+            clearTimeout(pendingTimeUpdate);
             currentPlayer = null;
         }
     }
@@ -1058,6 +1068,7 @@ export default function () {
     let lastPlayerState;
     let currentPlayerSupportedCommands = [];
     let lastUpdateTime = 0;
+    let pendingTimeUpdate;
     let currentRuntimeTicks = 0;
     const self = this;
 

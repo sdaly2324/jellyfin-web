@@ -44,6 +44,7 @@ let toggleRepeatButtonIcon;
 let lyricButton;
 
 let lastUpdateTime = 0;
+let pendingTimeUpdate;
 let lastPlayerState = {};
 let isEnabled;
 let currentRuntimeTicks = 0;
@@ -783,14 +784,24 @@ function onTimeUpdate() {
         return;
     }
 
-    // Try to avoid hammering the document with changes
-    const now = new Date().getTime();
-    if ((now - lastUpdateTime) < 700) {
+    // Try to avoid hammering the document with changes. A seek while paused fires a single
+    // timeupdate; if this throttle dropped it, nothing would follow and the bar would keep the old
+    // time and chapter, so a dropped update is shown when the window ends.
+    const player = this;
+    const sinceLastUpdate = new Date().getTime() - lastUpdateTime;
+    clearTimeout(pendingTimeUpdate);
+    if (sinceLastUpdate < 700) {
+        pendingTimeUpdate = setTimeout(() => showPlayerPosition(player), 700 - sinceLastUpdate);
         return;
     }
-    lastUpdateTime = now;
+    showPlayerPosition(player);
+}
 
-    const player = this;
+function showPlayerPosition(player) {
+    if (!isEnabled) {
+        return;
+    }
+    lastUpdateTime = new Date().getTime();
     currentRuntimeTicks = playbackManager.duration(player);
     const positionTicks = playbackManager.currentTime(player) * 10000;
     updateTimeDisplay(positionTicks, currentRuntimeTicks, playbackManager.getBufferedRanges(player));
@@ -810,6 +821,7 @@ function releaseCurrentPlayer() {
         Events.off(player, 'pause', onPlayPauseStateChanged);
         Events.off(player, 'unpause', onPlayPauseStateChanged);
         Events.off(player, 'timeupdate', onTimeUpdate);
+        clearTimeout(pendingTimeUpdate);
 
         currentPlayer = null;
         hideNowPlayingBar();
