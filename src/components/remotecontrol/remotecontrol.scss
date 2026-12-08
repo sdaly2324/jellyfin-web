@@ -515,3 +515,14 @@
         font-size: 4em;
     }
 }
+
+/* Minutes left (or the chosen length) beside the sleep timer's moon. */
+.btnSleepTimer .sleepTimerRemaining {
+    font-size: 0.45em;
+    font-weight: 600;
+    margin-inline-start: 0.15em;
+
+    &:empty {
+        display: none;
+    }
+}

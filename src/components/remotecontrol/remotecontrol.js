@@ -20,6 +20,8 @@ import itemContextMenu from '../itemContextMenu';
 import toast from '../toast/toast';
 import { appRouter } from '../router/appRouter';
 import { getDefaultBackgroundClass } from '../cardbuilder/utils/builder';
+import { appSleepTimer } from '../sleepTimer/appSleepTimer';
+import { bindSleepTimerButton, sleepTimerMenu } from '../sleepTimer/sleepTimerButton';
 
 import '../cardbuilder/card.scss';
 import '../../elements/emby-button/emby-button';
@@ -118,6 +120,24 @@ function getChapterAtPosition(item, positionTicks) {
 
 function hasChapterInfo(item) {
     return (item?.Chapters || []).length > 1;
+}
+
+function translateSleepTimer(key, ...args) {
+    return globalize.translate(key, ...args);
+}
+
+function showSleepTimerMenu(button) {
+    const menu = sleepTimerMenu(appSleepTimer.getState(), translateSleepTimer, datetime.getDisplayTime);
+
+    import('../actionSheet/actionSheet').then((actionsheet) => {
+        actionsheet.show({
+            title: menu.title,
+            text: menu.text,
+            items: menu.items,
+            positionTo: button,
+            callback: (id) => menu.apply(appSleepTimer, id)
+        }).catch(() => { /* Dialog closed */ });
+    });
 }
 
 function showChapterMenu(player, button) {
@@ -378,6 +398,7 @@ export default function () {
 
         buttonVisible(context.querySelector('.btnLyrics'), item?.Type === 'Audio' && !layoutManager.mobile);
         buttonVisible(context.querySelector('.btnChapters'), hasChapterInfo(item));
+        buttonVisible(context.querySelector('.btnSleepTimer'), item?.MediaType === 'Audio');
         buttonVisible(context.querySelector('.btnPreviousChapter'), hasChapterInfo(item) && playState.CanSeek);
         buttonVisible(context.querySelector('.btnNextChapter'), hasChapterInfo(item) && playState.CanSeek);
         buttonVisible(context.querySelector('.btnStop'), item != null);
@@ -1061,6 +1082,15 @@ export default function () {
         Events.off(playbackManager, 'playerchange', onPlayerChange);
         Events.on(playbackManager, 'playerchange', onPlayerChange);
         bindToPlayer(context, playbackManager.getCurrentPlayer());
+
+        // Here too, not in init(): destroy() runs on every hide and unbinds it.
+        unbindSleepTimerButton?.();
+        unbindSleepTimerButton = bindSleepTimerButton({
+            button: context.querySelector('.btnSleepTimer'),
+            sleepTimer: appSleepTimer,
+            translate: translateSleepTimer,
+            showMenu: showSleepTimerMenu
+        });
     }
 
     let dlg;
@@ -1070,6 +1100,7 @@ export default function () {
     let lastUpdateTime = 0;
     let pendingTimeUpdate;
     let currentRuntimeTicks = 0;
+    let unbindSleepTimerButton;
     const self = this;
 
     self.init = function (ownerView, context) {
@@ -1083,5 +1114,7 @@ export default function () {
 
     self.destroy = function () {
         onDialogClosed();
+        unbindSleepTimerButton?.();
+        unbindSleepTimerButton = null;
     };
 }

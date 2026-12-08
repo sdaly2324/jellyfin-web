@@ -182,6 +182,9 @@ function loadPlatformFeatures() {
         import('./components/nowPlayingBar/nowPlayingBar');
     }
 
+    // Started here, not by the Now Playing page, so it counts down on every page.
+    import('./components/sleepTimer/appSleepTimer');
+
     if (appHost.supports(AppFeature.RemoteControl)) {
         import('./components/playback/playerSelectionMenu');
         import('./components/playback/remotecontrolautoplay');
