@@ -518,9 +518,12 @@
 
 /* Minutes left (or the chosen length) beside the sleep timer's moon. */
 .btnSleepTimer .sleepTimerRemaining {
-    font-size: 0.45em;
+    /* rem, not em: the button's own font size is tiny, the icon sizes itself. */
+    font-size: 1rem;
     font-weight: 600;
-    margin-inline-start: 0.15em;
+    line-height: 1;
+    vertical-align: middle;
+    margin-inline-start: 0.2em;
 
     &:empty {
         display: none;
