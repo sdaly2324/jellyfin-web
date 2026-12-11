@@ -1,3 +1,4 @@
+import { canShowLyrics } from 'apps/legacy/features/lyrics/utils/canShowLyrics';
 import { getImageUrl } from 'apps/legacy/features/playback/utils/image';
 import { getItemTextLines } from 'apps/legacy/features/playback/utils/itemText';
 import { appRouter, isLyricsPage } from 'components/router/appRouter';
@@ -575,8 +576,7 @@ function updatePlayerVolumeState(isMuted, volumeLevel) {
 function updateLyricButton(item) {
     if (!isEnabled) return;
 
-    const hasLyrics = !!item && item.Type === 'Audio' && item.HasLyrics;
-    lyricButton.classList.toggle('hide', !hasLyrics);
+    lyricButton.classList.toggle('hide', !canShowLyrics(item));
     setLyricButtonActiveStatus();
 }
 

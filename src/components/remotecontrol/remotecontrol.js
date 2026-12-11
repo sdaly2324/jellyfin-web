@@ -1,5 +1,6 @@
 import escapeHtml from 'escape-html';
 
+import { canShowLyrics } from 'apps/legacy/features/lyrics/utils/canShowLyrics';
 import { getImageUrl } from 'apps/legacy/features/playback/utils/image';
 import { getItemTextLines } from 'apps/legacy/features/playback/utils/itemText';
 import { AppFeature } from 'constants/appFeature';
@@ -396,7 +397,8 @@ export default function () {
             context.querySelector('.remoteControlSection').classList.add('hide');
         }
 
-        buttonVisible(context.querySelector('.btnLyrics'), item?.Type === 'Audio' && !layoutManager.mobile);
+        // Every song gets the button (the page says when there are none); an audiobook only with a read-along sidecar.
+        buttonVisible(context.querySelector('.btnLyrics'), (item?.Type === 'Audio' || canShowLyrics(item)) && !layoutManager.mobile);
         buttonVisible(context.querySelector('.btnChapters'), hasChapterInfo(item));
         buttonVisible(context.querySelector('.btnSleepTimer'), item?.MediaType === 'Audio');
         buttonVisible(context.querySelector('.btnPreviousChapter'), hasChapterInfo(item) && playState.CanSeek);
