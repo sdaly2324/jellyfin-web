@@ -28,7 +28,12 @@ describe('lyricIndexAt', () => {
 
     it('matches a linear scan on a book-sized list, at every boundary and between', () => {
         const book = Array.from({ length: 7165 }, (_, i) => ({ Start: 1000 + i * 37 }));
-        const linear = (time: number) => book.findLastIndex(l => l.Start <= time);
+        // A backwards scan, not findLastIndex: the production type check targets a lib older than ES2023.
+        const linear = (time: number) => {
+            let i = book.length - 1;
+            while (i >= 0 && book[i].Start > time) i--;
+            return i;
+        };
         for (let time = 0; time < 1000 + 7165 * 37 + 100; time += 13) {
             expect(lyricIndexAt(time, book)).toBe(linear(time));
         }
