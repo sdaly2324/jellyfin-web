@@ -2,6 +2,7 @@ import { getLyricApi } from '@jellyfin/sdk/lib/utils/api/lyric-api';
 import escapeHtml from 'escape-html';
 
 import { AutoScroll } from 'apps/legacy/features/lyrics/constants/autoScroll';
+import { changedLineRange, lyricIndexAt } from 'apps/legacy/features/lyrics/utils/lyricLines';
 import autoFocuser from 'components/autoFocuser';
 import { appRouter } from 'components/router/appRouter';
 import layoutManager from 'components/layoutManager';
@@ -22,6 +23,11 @@ let currentItem;
 let savedLyrics;
 let isDynamicLyric = false;
 let autoScroll = AutoScroll.Instant;
+// The rendered line elements, by lyric index, and the index painted as current (-1 before the first line,
+// undefined before the first paint). A book's read-along has thousands of lines, so each time update re-classes
+// only the lines whose state changed instead of walking them all.
+let lineElements = [];
+let paintedLineIndex;
 
 function lyricHtmlReducer(htmlAccumulator, lyric, index) {
     const elem = layoutManager.tv ? 'button' : 'div';
@@ -37,10 +43,6 @@ function lyricHtmlReducer(htmlAccumulator, lyric, index) {
     return htmlAccumulator;
 }
 
-function getLyricIndex(time, lyrics) {
-    return lyrics.findLastIndex(lyric => lyric.Start <= time);
-}
-
 function getCurrentPlayTime() {
     let currentTime = playbackManager.currentTime();
     if (currentTime === undefined) currentTime = 0;
@@ -49,44 +51,33 @@ function getCurrentPlayTime() {
 }
 
 export default function (view) {
-    function setPastLyricClassOnLine(line) {
-        const lyric = view.querySelector(`#lyricPosition${line}`);
-        if (lyric) {
-            lyric.classList.remove('futureLyric');
-            lyric.classList.add('pastLyric');
+    function setCurrentLyricClassOnLine(lyric) {
+        lyric.classList.remove('pastLyric');
+        lyric.classList.remove('futureLyric');
+        if (autoScroll !== AutoScroll.NoScroll) {
+            // instant scroll is used when the view is first loaded
+            scrollManager.scrollToElement(lyric, autoScroll === AutoScroll.Smooth);
+            focusManager.focus(lyric);
+            autoScroll = AutoScroll.Smooth;
         }
     }
 
-    function setFutureLyricClassOnLine(line) {
-        const lyric = view.querySelector(`#lyricPosition${line}`);
-        if (lyric) {
-            lyric.classList.remove('pastLyric');
-            lyric.classList.add('futureLyric');
-        }
-    }
-
-    function setCurrentLyricClassOnLine(line) {
-        const lyric = view.querySelector(`#lyricPosition${line}`);
-        if (lyric) {
-            lyric.classList.remove('pastLyric');
-            lyric.classList.remove('futureLyric');
-            if (autoScroll !== AutoScroll.NoScroll) {
-                // instant scroll is used when the view is first loaded
-                scrollManager.scrollToElement(lyric, autoScroll === AutoScroll.Smooth);
-                focusManager.focus(lyric);
-                autoScroll = AutoScroll.Smooth;
-            }
-        }
-    }
-
-    function updateAllLyricLines(currentLine, lyrics) {
-        for (let lyricIndex = 0; lyricIndex <= lyrics.length; lyricIndex++) {
+    // Lines before the current one are past, after it future. Only the lines whose state changed since the last
+    // paint are touched, and the current line scrolls into view only when it changes.
+    function updateLyricLines(currentLine) {
+        const range = changedLineRange(paintedLineIndex, currentLine, lineElements.length);
+        paintedLineIndex = currentLine;
+        if (!range) return;
+        for (let lyricIndex = range.from; lyricIndex <= range.to; lyricIndex++) {
+            const lyric = lineElements[lyricIndex];
             if (lyricIndex < currentLine) {
-                setPastLyricClassOnLine(lyricIndex);
+                lyric.classList.remove('futureLyric');
+                lyric.classList.add('pastLyric');
             } else if (lyricIndex === currentLine) {
-                setCurrentLyricClassOnLine(lyricIndex);
-            } else if (lyricIndex > currentLine) {
-                setFutureLyricClassOnLine(lyricIndex);
+                setCurrentLyricClassOnLine(lyric);
+            } else {
+                lyric.classList.remove('pastLyric');
+                lyric.classList.add('futureLyric');
             }
         }
     }
@@ -107,17 +98,19 @@ export default function (view) {
             itemsContainer.innerHTML = html;
         }
 
+        lineElements = itemsContainer ? [...itemsContainer.querySelectorAll('.lyricsLine')] : [];
+        paintedLineIndex = undefined;
+
         if (isDynamicLyric) {
-            const lyricLineArray = itemsContainer.querySelectorAll('.lyricsLine');
-
-            // attaches click event listener to change playtime to lyric start
-            lyricLineArray.forEach(element => {
-                element.addEventListener('click', () => onLyricClick(element.getAttribute('data-lyrictime')));
-            });
-
-            const currentIndex = getLyricIndex(getCurrentPlayTime(), lyrics);
-            updateAllLyricLines(currentIndex, savedLyrics);
+            updateLyricLines(lyricIndexAt(getCurrentPlayTime(), lyrics));
         }
+    }
+
+    // One listener for every line: a click on a timed line seeks to its start.
+    function handleLyricsContainerClick(e) {
+        if (!isDynamicLyric) return;
+        const line = e.target.closest('.lyricsLine');
+        if (line) onLyricClick(line.getAttribute('data-lyrictime'));
     }
 
     function updateLyrics(lyrics) {
@@ -185,8 +178,7 @@ export default function (view) {
 
     function onTimeUpdate() {
         if (isDynamicLyric) {
-            const currentIndex = getLyricIndex(getCurrentPlayTime(), savedLyrics);
-            updateAllLyricLines(currentIndex, savedLyrics);
+            updateLyricLines(lyricIndexAt(getCurrentPlayTime(), savedLyrics));
         }
     }
 
@@ -212,6 +204,8 @@ export default function (view) {
         savedLyrics = null;
         currentItem = null;
         isDynamicLyric = false;
+        lineElements = [];
+        paintedLineIndex = undefined;
 
         LibraryMenu.setTitle(globalize.translate('Lyrics'));
 
@@ -243,6 +237,8 @@ export default function (view) {
             autoScroll = AutoScroll.NoScroll;
         }
     }
+
+    view.querySelector('.lyricsContainer').addEventListener('click', handleLyricsContainerClick);
 
     view.addEventListener('viewshow', function () {
         Events.on(playbackManager, 'playerchange', onPlayerChange);
