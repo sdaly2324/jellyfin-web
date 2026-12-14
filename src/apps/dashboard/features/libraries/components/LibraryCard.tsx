@@ -27,6 +27,8 @@ import { useApi } from 'hooks/useApi';
 import { ImageType } from '@jellyfin/sdk/lib/generated-client/models/image-type';
 import dom from 'utils/dom';
 import { invalidateVirtualFolders } from '../api/invalidateVirtualFolders';
+import { libraryScan } from '../utils/libraryScan';
+import LibraryScanProgress from './LibraryScanProgress';
 
 type LibraryCardProps = {
     virtualFolder: VirtualFolderInfo;
@@ -189,6 +191,7 @@ const LibraryCard = ({ virtualFolder }: LibraryCardProps) => {
                 onActionClick={onActionClick}
                 onClick={showMediaLibraryEditor}
                 height={260}
+                footer={<LibraryScanProgress scan={libraryScan(virtualFolder)} />}
             />
             <Menu
                 anchorEl={anchorEl}

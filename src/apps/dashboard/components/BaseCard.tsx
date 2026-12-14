@@ -23,6 +23,8 @@ interface BaseCardProps {
     onActionClick?: () => void;
     height?: number;
     width?: number;
+    /** Shown under the text, e.g. a library's scan progress. */
+    footer?: React.ReactNode;
 };
 
 const BaseCard = ({
@@ -36,7 +38,8 @@ const BaseCard = ({
     actionRef,
     onActionClick,
     height,
-    width
+    width,
+    footer
 }: BaseCardProps) => {
     return (
         <Card
@@ -104,6 +107,7 @@ const BaseCard = ({
                                 {text}
                             </Typography>
                         )}
+                        {footer}
                     </Stack>
                     <Box>
                         {action ? (

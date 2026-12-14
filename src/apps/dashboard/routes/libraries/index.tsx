@@ -4,7 +4,7 @@ import globalize from 'lib/globalize';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { useVirtualFolders } from 'apps/dashboard/features/libraries/api/useVirtualFolders';
+import useLiveVirtualFolders from 'apps/dashboard/features/libraries/hooks/useLiveVirtualFolders';
 import useLiveTasks from 'apps/dashboard/features/tasks/hooks/useLiveTasks';
 import { useStartTask } from 'apps/dashboard/features/tasks/api/useStartTask';
 import TaskProgress from 'apps/dashboard/features/tasks/components/TaskProgress';
@@ -22,7 +22,7 @@ import { invalidateVirtualFolders } from 'apps/dashboard/features/libraries/api/
 
 export const Component = () => {
     const { user } = useApi();
-    const { data: virtualFolders, isPending: isVirtualFoldersPending, isError: isVirtualFoldersError } = useVirtualFolders();
+    const { data: virtualFolders, isPending: isVirtualFoldersPending, isError: isVirtualFoldersError } = useLiveVirtualFolders();
     const startTask = useStartTask();
     const { data: tasks, isPending: isLiveTasksPending } = useLiveTasks({ isHidden: false });
 
