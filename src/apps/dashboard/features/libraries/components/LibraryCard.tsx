@@ -191,7 +191,7 @@ const LibraryCard = ({ virtualFolder }: LibraryCardProps) => {
                 onActionClick={onActionClick}
                 onClick={showMediaLibraryEditor}
                 height={260}
-                footer={<LibraryScanProgress scan={libraryScan(virtualFolder)} />}
+                footer={<LibraryScanProgress scan={libraryScan(virtualFolder)} libraryId={virtualFolder.ItemId} />}
             />
             <Menu
                 anchorEl={anchorEl}

@@ -33,7 +33,7 @@ const LibraryScansWidget = () => {
                     {busyLibraries.map(({ virtualFolder, scan }) => (
                         <Box key={virtualFolder.ItemId}>
                             <Typography>{virtualFolder.Name}</Typography>
-                            <LibraryScanProgress scan={scan} />
+                            <LibraryScanProgress scan={scan} libraryId={virtualFolder.ItemId} />
                         </Box>
                     ))}
                 </Stack>
