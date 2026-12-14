@@ -345,13 +345,9 @@ function bindEvents(elem) {
         }
     });
 
-    positionSlider.addEventListener('change', function () {
-        if (currentPlayer) {
-            const newPercent = parseFloat(this.value);
-
-            playbackManager.seekPercent(newPercent, currentPlayer);
-        }
-    });
+    // Display only, never a seek control (see nowPlayingBar.scss): no seek on change, and out of the tab order so
+    // the keyboard can't drag it either. Seeking is on Now Playing, behind its seek lock.
+    positionSlider.tabIndex = -1;
 
     positionSlider.getBubbleHtml = function (value) {
         const state = lastPlayerState;

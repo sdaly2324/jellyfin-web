@@ -147,6 +147,15 @@
     z-index: 1;
 }
 
+/*
+ * The bar's timeline only shows progress: it sits where a tap meant to open Now Playing lands, and on a phone that
+ * tap kept seeking the book. Only the slider ignores touches; the container (which overhangs the bar's top edge)
+ * still takes them, so a tap there opens Now Playing like the rest of the bar instead of hitting the page behind.
+ */
+.nowPlayingBarPositionContainer * {
+    pointer-events: none;
+}
+
 .headroom--unpinned .nowPlayingBarPositionContainer {
     display: none;
 }

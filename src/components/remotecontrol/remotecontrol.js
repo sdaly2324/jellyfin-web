@@ -23,6 +23,8 @@ import { appRouter } from '../router/appRouter';
 import { getDefaultBackgroundClass } from '../cardbuilder/utils/builder';
 import { appSleepTimer } from '../sleepTimer/appSleepTimer';
 import { bindSleepTimerButton, sleepTimerMenu } from '../sleepTimer/sleepTimerButton';
+import { appSeekLock } from '../seekLock/appSeekLock';
+import { bindSeekLockButton } from '../seekLock/seekLock';
 
 import '../cardbuilder/card.scss';
 import '../../elements/emby-button/emby-button';
@@ -401,6 +403,7 @@ export default function () {
         buttonVisible(context.querySelector('.btnLyrics'), (item?.Type === 'Audio' || canShowLyrics(item)) && !layoutManager.mobile);
         buttonVisible(context.querySelector('.btnChapters'), hasChapterInfo(item));
         buttonVisible(context.querySelector('.btnSleepTimer'), item?.MediaType === 'Audio');
+        buttonVisible(context.querySelector('.btnSeekLock'), item?.MediaType === 'Audio');
         buttonVisible(context.querySelector('.btnPreviousChapter'), hasChapterInfo(item) && playState.CanSeek);
         buttonVisible(context.querySelector('.btnNextChapter'), hasChapterInfo(item) && playState.CanSeek);
         buttonVisible(context.querySelector('.btnStop'), item != null);
@@ -926,7 +929,8 @@ export default function () {
         positionSlider.addEventListener('change', function () {
             const value = this.value;
 
-            if (currentPlayer) {
+            // Touches can't reach a locked slider (stylesheet); this stops the keyboard / TV remote too.
+            if (currentPlayer && !appSeekLock.isLocked()) {
                 const newPercent = parseFloat(value);
                 playbackManager.seekPercent(newPercent, currentPlayer);
             }
@@ -1093,6 +1097,15 @@ export default function () {
             translate: translateSleepTimer,
             showMenu: showSleepTimerMenu
         });
+
+        unbindSeekLockButton?.();
+        unbindSeekLockButton = bindSeekLockButton({
+            button: context.querySelector('.btnSeekLock'),
+            seekLock: appSeekLock,
+            translate: key => globalize.translate(key),
+            sliderContainer: context.querySelector('.nowPlayingPositionSliderContainer'),
+            seekButtons: ['.btnChapters', '.btnPreviousChapter', '.btnNextChapter'].map(selector => context.querySelector(selector))
+        });
     }
 
     let dlg;
@@ -1103,6 +1116,7 @@ export default function () {
     let pendingTimeUpdate;
     let currentRuntimeTicks = 0;
     let unbindSleepTimerButton;
+    let unbindSeekLockButton;
     const self = this;
 
     self.init = function (ownerView, context) {
@@ -1118,5 +1132,7 @@ export default function () {
         onDialogClosed();
         unbindSleepTimerButton?.();
         unbindSleepTimerButton = null;
+        unbindSeekLockButton?.();
+        unbindSeekLockButton = null;
     };
 }

@@ -516,6 +516,11 @@
     }
 }
 
+/* Seek lock on (class set by bindSeekLockButton): the timeline shows progress but ignores touches. */
+.nowPlayingPositionSliderContainer.seekLocked * {
+    pointer-events: none;
+}
+
 /* Minutes left (or the chosen length) beside the sleep timer's moon. */
 .btnSleepTimer .sleepTimerRemaining {
     /* rem, not em: the button's own font size is tiny, the icon sizes itself. */
