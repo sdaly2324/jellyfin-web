@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Events from '../../utils/events';
 import type { SleepTimerStore } from './sleepTimer';
-import { connectSleepTimer, type SleepTimerPlaybackManager } from './sleepTimerService';
+import { connectSleepTimer, isAudiobook, type SleepTimerPlaybackManager } from './sleepTimerService';
 
 const MINUTE = 60 * 1000;
 const TICKS_PER_SECOND = 10_000_000;
@@ -25,12 +25,38 @@ function createPlayer(): FakePlayer {
     return { _mediaElement: { volume: 0.8 } };
 }
 
+interface FakeItem {
+    Type: string;
+    MediaType: string;
+}
+
+const AUDIOBOOK: FakeItem = { Type: 'AudioBook', MediaType: 'Audio' };
+const SONG: FakeItem = { Type: 'Audio', MediaType: 'Audio' };
+const MOVIE: FakeItem = { Type: 'Movie', MediaType: 'Video' };
+// A YouTube trailer: built by the app from a URL, with no Jellyfin Id.
+const YOUTUBE_TRAILER: FakeItem = { Type: 'Trailer', MediaType: 'Video' };
+
+describe('isAudiobook', () => {
+    it('is true only for an audiobook: the sleep timer and its button are for audiobooks only', () => {
+        expect(isAudiobook(AUDIOBOOK)).toBe(true);
+        expect(isAudiobook(SONG)).toBe(false);
+        expect(isAudiobook(MOVIE)).toBe(false);
+        expect(isAudiobook(YOUTUBE_TRAILER)).toBe(false);
+        expect(isAudiobook(null)).toBe(false);
+        expect(isAudiobook(undefined)).toBe(false);
+    });
+});
+
 describe('connectSleepTimer', () => {
     let clock: number;
     let player: FakePlayer;
-    let isAudio: boolean;
+    let currentItem: FakeItem | null;
     let isPaused: boolean;
-    let playbackManager: SleepTimerPlaybackManager & { pause: ReturnType<typeof vi.fn>; seekRelative: ReturnType<typeof vi.fn> };
+    let playbackManager: SleepTimerPlaybackManager & {
+        isPlayingAudio: () => boolean;
+        pause: ReturnType<typeof vi.fn>;
+        seekRelative: ReturnType<typeof vi.fn>;
+    };
 
     const connect = (store = createMemoryStore({ sleepTimerEnabled: 'true', sleepTimerLengthMinutes: '15' })) =>
         connectSleepTimer({ playbackManager, now: () => clock, store });
@@ -39,11 +65,17 @@ describe('connectSleepTimer', () => {
         vi.useFakeTimers();
         clock = 1_000_000;
         player = createPlayer();
-        isAudio = true;
+        currentItem = AUDIOBOOK;
         isPaused = true;
         playbackManager = {
             getCurrentPlayer: () => player,
-            isPlayingAudio: () => isAudio,
+            currentItem: () => currentItem,
+            // As the real one: it throws while a new player is playing but its stream info is not stored yet,
+            // which is the moment 'playerchange' fires (playbackmanager.js onPlaybackStarted).
+            isPlayingAudio: () => {
+                if (!currentItem) throw new TypeError("Cannot read properties of undefined (reading 'mediaType')");
+                return currentItem.MediaType === 'Audio';
+            },
             paused: () => isPaused,
             pause: vi.fn(),
             seekRelative: vi.fn()
@@ -54,7 +86,7 @@ describe('connectSleepTimer', () => {
         vi.useRealTimers();
     });
 
-    it('starts the countdown when audio resumes', () => {
+    it('starts the countdown when an audiobook resumes', () => {
         const sleepTimer = connect();
 
         Events.trigger(player, 'unpause');
@@ -62,7 +94,7 @@ describe('connectSleepTimer', () => {
         expect(sleepTimer.getState().remainingMs).toBe(15 * MINUTE);
     });
 
-    it('starts the countdown when audio playback starts', () => {
+    it('starts the countdown when audiobook playback starts', () => {
         const sleepTimer = connect();
 
         Events.trigger(player, 'playbackstart');
@@ -70,11 +102,45 @@ describe('connectSleepTimer', () => {
         expect(sleepTimer.getState().remainingMs).toBe(15 * MINUTE);
     });
 
-    it('ignores video', () => {
-        isAudio = false;
+    it.each([
+        ['video', MOVIE],
+        ['music', SONG],
+        ['a YouTube trailer', YOUTUBE_TRAILER]
+    ])('ignores %s: the sleep timer is for audiobooks only', (_name, item) => {
+        currentItem = item;
         const sleepTimer = connect();
 
+        Events.trigger(player, 'playbackstart');
         Events.trigger(player, 'unpause');
+
+        expect(sleepTimer.getState().remainingMs).toBeNull();
+    });
+
+    it('does not throw when playback moves to a player whose item is not known yet (Play Trailer, 2026-12-15)', () => {
+        const sleepTimer = connect();
+        player = createPlayer();
+        currentItem = null;
+        isPaused = false;
+
+        // Thrown here, the error ran inside playbackmanager's play().then and became "Playback Error".
+        expect(() => Events.trigger(playbackManager, 'playerchange')).not.toThrow();
+        expect(sleepTimer.getState().remainingMs).toBeNull();
+
+        currentItem = YOUTUBE_TRAILER;
+        Events.trigger(player, 'playbackstart');
+
+        expect(sleepTimer.getState().remainingMs).toBeNull();
+    });
+
+    it('stops an audiobook countdown when playback moves to a trailer', () => {
+        const sleepTimer = connect();
+        Events.trigger(player, 'unpause');
+        player = createPlayer();
+        currentItem = YOUTUBE_TRAILER;
+        isPaused = false;
+
+        Events.trigger(playbackManager, 'playerchange');
+        Events.trigger(player, 'playbackstart');
 
         expect(sleepTimer.getState().remainingMs).toBeNull();
     });

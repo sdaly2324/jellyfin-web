@@ -23,6 +23,7 @@ import { appRouter } from '../router/appRouter';
 import { getDefaultBackgroundClass } from '../cardbuilder/utils/builder';
 import { appSleepTimer } from '../sleepTimer/appSleepTimer';
 import { bindSleepTimerButton, sleepTimerMenu } from '../sleepTimer/sleepTimerButton';
+import { isAudiobook } from '../sleepTimer/sleepTimerService';
 import { appSeekLock } from '../seekLock/appSeekLock';
 import { bindSeekLockButton } from '../seekLock/seekLock';
 
@@ -402,7 +403,7 @@ export default function () {
         // Every song gets the button (the page says when there are none); an audiobook only with a read-along sidecar.
         buttonVisible(context.querySelector('.btnLyrics'), (item?.Type === 'Audio' || canShowLyrics(item)) && !layoutManager.mobile);
         buttonVisible(context.querySelector('.btnChapters'), hasChapterInfo(item));
-        buttonVisible(context.querySelector('.btnSleepTimer'), item?.MediaType === 'Audio');
+        buttonVisible(context.querySelector('.btnSleepTimer'), isAudiobook(item));
         buttonVisible(context.querySelector('.btnSeekLock'), item?.MediaType === 'Audio');
         buttonVisible(context.querySelector('.btnPreviousChapter'), hasChapterInfo(item) && playState.CanSeek);
         buttonVisible(context.querySelector('.btnNextChapter'), hasChapterInfo(item) && playState.CanSeek);

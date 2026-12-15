@@ -18,10 +18,20 @@ interface MediaPlayer {
 /** The parts of playbackManager the sleep timer uses. */
 export interface SleepTimerPlaybackManager {
     getCurrentPlayer(): MediaPlayer | null;
-    isPlayingAudio(player: MediaPlayer): boolean;
+    /**
+     * The item the player is playing, or null before playback has stored it. Never
+     * isPlayingAudio here: on 'playerchange' a new player is already playing but its
+     * stream info is not stored yet, and isPlayingAudio throws (Play Trailer, 2026-12-15).
+     */
+    currentItem(player: MediaPlayer): { Type?: string } | null;
     paused(player: MediaPlayer): boolean;
     pause(player: MediaPlayer): void;
     seekRelative(offsetTicks: number, player: MediaPlayer): void;
+}
+
+/** The sleep timer, and its button on Now Playing, are for audiobooks only: never music, video or trailers. */
+export function isAudiobook(item: { Type?: string } | null | undefined): boolean {
+    return item?.Type === 'AudioBook';
 }
 
 interface PlaybackStopState {
@@ -36,8 +46,8 @@ interface SleepTimerConnection {
 
 /**
  * Create the sleep timer and keep it fed with the current player's events, for
- * as long as the app runs. Only audio counts: a sleep timer left on must not
- * pause a movie.
+ * as long as the app runs. Only audiobooks count: a sleep timer left on must not
+ * pause a movie, a trailer or music.
  */
 export function connectSleepTimer({ playbackManager, now, store }: SleepTimerConnection): SleepTimer {
     let player: MediaPlayer | null = null;
@@ -70,10 +80,10 @@ export function connectSleepTimer({ playbackManager, now, store }: SleepTimerCon
 
     const sleepTimer = new SleepTimer({ now, store, playback });
 
-    const isAudio = () => player !== null && playbackManager.isPlayingAudio(player);
+    const isPlayingAudiobook = () => player !== null && isAudiobook(playbackManager.currentItem(player));
 
     function handlePlay() {
-        if (isAudio()) sleepTimer.handlePlay();
+        if (isPlayingAudiobook()) sleepTimer.handlePlay();
     }
 
     function handlePause() {
