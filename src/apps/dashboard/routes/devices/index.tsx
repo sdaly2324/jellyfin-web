@@ -16,10 +16,12 @@ import UserAvatarButton from 'apps/dashboard/components/UserAvatarButton';
 import { useDeleteDevice } from 'apps/dashboard/features/devices/api/useDeleteDevice';
 import { useDevices } from 'apps/dashboard/features/devices/api/useDevices';
 import { useUpdateDevice } from 'apps/dashboard/features/devices/api/useUpdateDevice';
+import DeviceAppCell from 'apps/dashboard/features/devices/components/DeviceAppCell';
 import DeviceNameCell from 'apps/dashboard/features/devices/components/DeviceNameCell';
 import type { DeviceInfoCell } from 'apps/dashboard/features/devices/types/deviceInfoCell';
 import ConfirmDialog from 'components/ConfirmDialog';
 import { useApi } from 'hooks/useApi';
+import { clientVersionLines } from 'utils/clientVersion';
 import { type UsersRecords, useUsersDetails } from 'hooks/useUsers';
 import globalize from 'lib/globalize';
 
@@ -132,11 +134,11 @@ export const Component = () => {
         },
         {
             id: 'App',
-            accessorFn: row => [row.AppName, row.AppVersion]
-                .filter(v => !!v) // filter missing values
-                .join(' '),
+            // One string to sort and filter by; the cell shows it on two lines for a native shell.
+            accessorFn: row => clientVersionLines(row.AppName, row.AppVersion).join(' '),
             header: globalize.translate('LabelAppName'),
             size: 200,
+            Cell: DeviceAppCell,
             enableEditing: false
         },
         {

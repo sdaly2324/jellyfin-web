@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography';
 import Card from '@mui/material/Card';
 import CardMedia from '@mui/material/CardMedia';
 import { getDeviceIcon } from 'utils/image';
+import { clientVersionLines } from 'utils/clientVersion';
 import Stack from '@mui/material/Stack';
 import getNowPlayingName from '../../sessions/utils/getNowPlayingName';
 import getSessionNowPlayingTime from '../../sessions/utils/getSessionNowPlayingTime';
@@ -175,7 +176,9 @@ const DeviceCard = ({ device }: DeviceCardProps) => {
                         />
                         <Stack>
                             <Typography>{device.DeviceName}</Typography>
-                            <Typography>{device.Client + ' ' + device.ApplicationVersion}</Typography>
+                            {clientVersionLines(device.Client, device.ApplicationVersion).map(line => (
+                                <Typography key={line}>{line}</Typography>
+                            ))}
                         </Stack>
                     </Stack>
                     <Stack direction='row' alignItems={'end'}>

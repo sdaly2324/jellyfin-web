@@ -7,6 +7,7 @@ import globalize from '../lib/globalize';
 import profileBuilder from '../scripts/browserDeviceProfile';
 import { AppFeature } from 'constants/appFeature';
 import { LayoutMode } from 'constants/layoutMode';
+import { shellAppVersion } from 'utils/clientVersion';
 
 const appName = 'Jellyfin Web';
 
@@ -397,8 +398,9 @@ export const appHost = {
             window.NativeShell.AppHost.appName() : appName;
     },
     appVersion: function () {
+        // A native shell (LG webOS, Android) reports its own version; append ours so the Dashboard can show both.
         return window.NativeShell?.AppHost?.appVersion ?
-            window.NativeShell.AppHost.appVersion() : __PACKAGE_JSON_VERSION__;
+            shellAppVersion(window.NativeShell.AppHost.appVersion(), __PACKAGE_JSON_VERSION__) : __PACKAGE_JSON_VERSION__;
     },
     getPushTokenInfo: function () {
         return {};
