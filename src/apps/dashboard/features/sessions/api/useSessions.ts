@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useApi } from 'hooks/useApi';
 
-export const QUERY_KEY = 'Sessions';
+import { QUERY_KEY } from './queryKey';
 
 const fetchSessions = async (
     api: Api,
