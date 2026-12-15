@@ -140,7 +140,8 @@ export default function (view) {
         // Update trickplay data
         trickplayResolution = null;
 
-        const mediaSourceId = currentPlayer.streamInfo.mediaSource.Id;
+        // A URL item (a YouTube trailer) has a stream with no mediaSource, and so no trickplay.
+        const mediaSourceId = currentPlayer.streamInfo.mediaSource?.Id;
         const trickplayResolutions = item.Trickplay?.[mediaSourceId];
         if (trickplayResolutions) {
             // Prefer highest resolution <= 20% of total screen resolution width
