@@ -35,6 +35,7 @@ import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
 import { MediaError } from 'types/mediaError';
 import { getMediaError } from 'utils/mediaError';
 import { bindSkipSegment } from './skipsegment.ts';
+import { playbackRefetchIds } from './playbackRefetch.ts';
 import * as bitrateTest from 'utils/bitrateTest';
 
 const UNLIMITED_ITEMS = -1;
@@ -159,21 +160,14 @@ function getItemsForPlayback(serverId, query) {
 }
 
 async function ensurePlaybackFields(items) {
-    if (!items.length) {
+    const ids = playbackRefetchIds(items);
+
+    if (!ids.length) {
         return items;
     }
 
-    const serverId = items[0].ServerId;
-    const shouldRefetch = serverId
-        && items.every(item => item.ServerId === serverId)
-        && items.some(item => (item.MediaType === MediaType.Audio || item.MediaType === MediaType.Video) && item.Chapters == null);
-
-    if (!shouldRefetch) {
-        return items;
-    }
-
-    const result = await getItemsForPlayback(serverId, {
-        Ids: items.map(item => item.Id).join(',')
+    const result = await getItemsForPlayback(items[0].ServerId, {
+        Ids: ids.join(',')
     });
 
     const itemsById = new Map(result.Items.map(item => [item.Id, item]));
