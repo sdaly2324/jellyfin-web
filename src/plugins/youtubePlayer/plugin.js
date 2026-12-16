@@ -5,6 +5,7 @@ import { appRouter } from '../../components/router/appRouter';
 import loading from '../../components/loading/loading';
 import { setBackdropTransparency, TRANSPARENCY_LEVEL } from '../../components/backdrop/backdrop';
 import Events from '../../utils/events.ts';
+import { TimeUpdateClock } from './timeUpdateClock.ts';
 
 /* globals YT */
 
@@ -80,15 +81,8 @@ function onVideoResize() {
     }
 }
 
-function clearTimeUpdateInterval(instance) {
-    if (instance.timeUpdateInterval) {
-        clearInterval(instance.timeUpdateInterval);
-    }
-    instance.timeUpdateInterval = null;
-}
-
 function onEndedInternal(instance) {
-    clearTimeUpdateInterval(instance);
+    instance.timeUpdateClock.stop();
     const resizeListener = instance.resizeListener;
     if (resizeListener) {
         window.removeEventListener('resize', resizeListener);
@@ -114,16 +108,16 @@ function onPlayerReady(event) {
     event.target.playVideo();
 }
 
-function onTimeUpdate() {
-    Events.trigger(this, 'timeupdate');
-}
-
 function onPlaying(instance, playOptions, resolve) {
-    if (!instance.started) {
+    if (instance.started) {
+        // Playing again: after a pause (the clock stopped on PAUSED) it restarts; after a buffering stall it was still
+        // running and only ticks once more.
+        instance.timeUpdateClock.resume();
+    } else {
         instance.started = true;
         resolve();
-        clearTimeUpdateInterval(instance);
-        instance.timeUpdateInterval = setInterval(onTimeUpdate.bind(instance), 500);
+        instance.timeUpdateClock.stop();
+        instance.timeUpdateClock.start();
 
         if (playOptions.fullscreen) {
             appRouter.showVideoOsd().then(function () {
@@ -157,6 +151,7 @@ function setCurrentSrc(instance, elem, options) {
                         } else if (event.data === YT.PlayerState.ENDED) {
                             onEndedInternal(instance);
                         } else if (event.data === YT.PlayerState.PAUSED) {
+                            instance.timeUpdateClock.pause();
                             Events.trigger(instance, 'pause');
                         }
                     },
@@ -204,6 +199,7 @@ class YoutubePlayer {
 
         // Let any players created by plugins take priority
         this.priority = 1;
+        this.timeUpdateClock = new TimeUpdateClock(() => Events.trigger(this, 'timeupdate'));
     }
     play(options) {
         this.started = false;
