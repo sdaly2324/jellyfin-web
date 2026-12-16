@@ -31,6 +31,7 @@ export default class PhotoPlayer {
                             enabled: !!(options.autoplay || options.shuffle)
                         },
                         transition: userSettings.slideshowTransition(),
+                        stretch: userSettings.slideshowStretch(),
                         user: result,
                         onClose: () => screenSaverManager.unblock()
                     });

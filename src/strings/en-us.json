@@ -666,6 +666,8 @@
     "LabelBackdropScreensaverIntervalHelp": "The time in seconds between different backdrops when using the backdrop screensaver.",
     "LabelSlideshowInterval": "Photo Slideshow Interval",
     "LabelSlideshowIntervalHelp": "The time in seconds each photo is displayed in slideshows.",
+    "LabelSlideshowStretch": "Stretch small photos to fill the screen in slideshows",
+    "LabelSlideshowStretchHelp": "Photos smaller than the screen are enlarged, without cropping, until they fill it or reach twice their own size, so very small photos don't turn blocky.",
     "LabelSlideshowTransition": "Photo Slideshow Transition",
     "LabelSlideshowTransitionHelp": "How one photo changes to the next in slideshows.",
     "SlideshowTransitionFade": "Fade",

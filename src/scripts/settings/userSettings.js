@@ -511,6 +511,20 @@ export class UserSettings {
     }
 
     /**
+     * Get or set whether the slideshow stretches photos smaller than the screen until they reach its edges. Kept on
+     * this device only, like the interval.
+     * @param {boolean|undefined} [val] - Whether to stretch small photos.
+     * @return {boolean} Whether to stretch small photos; false when never saved.
+     */
+    slideshowStretch(val) {
+        if (val !== undefined) {
+            return this.set('slideshowStretch', val.toString(), false);
+        }
+
+        return toBoolean(this.get('slideshowStretch', false), false);
+    }
+
+    /**
      * Get or set the amount of time it takes to activate the screensaver in seconds. Default 3 minutes.
      * @param {number|undefined} [val] - The amount of time it takes to activate the screensaver in seconds.
      * @return {number} The amount of time it takes to activate the screensaver in seconds.
@@ -764,6 +778,7 @@ export const screensaver = currentSettings.screensaver.bind(currentSettings);
 export const backdropScreensaverInterval = currentSettings.backdropScreensaverInterval.bind(currentSettings);
 export const slideshowInterval = currentSettings.slideshowInterval.bind(currentSettings);
 export const slideshowTransition = currentSettings.slideshowTransition.bind(currentSettings);
+export const slideshowStretch = currentSettings.slideshowStretch.bind(currentSettings);
 export const screensaverTime = currentSettings.screensaverTime.bind(currentSettings);
 export const libraryPageSize = currentSettings.libraryPageSize.bind(currentSettings);
 export const maxDaysForNextUp = currentSettings.maxDaysForNextUp.bind(currentSettings);

@@ -140,3 +140,14 @@
 .swiper-zoom-fakeimg-hidden {
     display: none;
 }
+
+/* Stretch Small Photos: Swiper's own rule (max-width/max-height: 100%) only shrinks a photo. Filling the slide with
+   object-fit contain enlarges a small one too, uncropped, until it reaches the screen's width or height; slideshow.js
+   then caps each photo at twice its own size (inline max-width/max-height), past which old photos turn blocky. */
+.slideshowStretch .swiper-zoom-container > img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+}

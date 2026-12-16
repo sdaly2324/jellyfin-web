@@ -9,6 +9,7 @@ import { AppFeature } from 'constants/appFeature';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { randomInt } from 'utils/number';
 
+import { stretchLimit } from './slideshowStretch';
 import { parseSlideshowTransition, swiperTransitionOptions } from './slideshowTransition';
 
 import dialogHelper from '../dialogHelper/dialogHelper';
@@ -164,6 +165,17 @@ export default function (options) {
         });
 
         dialog.classList.add('slideshowDialog');
+        // The Stretch Small Photos setting (photoPlayer passes it): the CSS lets each photo fill the screen, and each
+        // photo, once loaded, is held to twice its own size. Load events don't bubble, so listen while capturing.
+        dialog.classList.toggle('slideshowStretch', !!options.stretch);
+        if (options.stretch) {
+            dialog.addEventListener('load', (e) => {
+                const img = e.target;
+                if (!(img instanceof HTMLImageElement) || !img.closest('.swiper-zoom-container')) return;
+                const limit = stretchLimit(img.naturalWidth, img.naturalHeight);
+                if (limit) Object.assign(img.style, limit);
+            }, true);
+        }
 
         let html = '';
 

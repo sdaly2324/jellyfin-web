@@ -239,6 +239,23 @@ export function DisplayPreferences({ onChange, values }: Readonly<DisplayPrefere
 
             <FormControl fullWidth>
                 <FormControlLabel
+                    aria-describedby='display-settings-slideshow-stretch-description'
+                    control={
+                        <Checkbox
+                            checked={values.slideshowStretch}
+                            onChange={onChange}
+                        />
+                    }
+                    label={globalize.translate('LabelSlideshowStretch')}
+                    name='slideshowStretch'
+                />
+                <FormHelperText id='display-settings-slideshow-stretch-description'>
+                    {globalize.translate('LabelSlideshowStretchHelp')}
+                </FormHelperText>
+            </FormControl>
+
+            <FormControl fullWidth>
+                <FormControlLabel
                     aria-describedby='display-settings-faster-animations-description'
                     control={
                         <Checkbox

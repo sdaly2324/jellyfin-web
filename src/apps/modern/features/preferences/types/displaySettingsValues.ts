@@ -23,5 +23,6 @@ export interface DisplaySettingsValues {
     backdropScreensaverInterval: number;
     slideshowInterval: number;
     slideshowTransition: SlideshowTransition;
+    slideshowStretch: boolean;
     theme: string;
 }

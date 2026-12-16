@@ -106,6 +106,7 @@ async function loadDisplaySettings({
         backdropScreensaverInterval: settings.backdropScreensaverInterval(),
         slideshowInterval: settings.slideshowInterval(),
         slideshowTransition: settings.slideshowTransition(),
+        slideshowStretch: Boolean(settings.slideshowStretch()),
         theme: settings.theme() || defaultTheme?.id || FALLBACK_THEME_ID
     };
 
@@ -152,6 +153,7 @@ async function saveDisplaySettings({
     userSettings.backdropScreensaverInterval(newDisplaySettings.backdropScreensaverInterval);
     userSettings.slideshowInterval(newDisplaySettings.slideshowInterval);
     userSettings.slideshowTransition(newDisplaySettings.slideshowTransition);
+    userSettings.slideshowStretch(newDisplaySettings.slideshowStretch);
     userSettings.theme(newDisplaySettings.theme);
 
     layoutManager.setLayout(normalizeValue(newDisplaySettings.layout));
