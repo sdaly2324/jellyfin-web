@@ -1,3 +1,13 @@
+import { ItemFields } from '@jellyfin/sdk/lib/generated-client/models/item-fields';
+
+/**
+ * The fields playback asks the server for, every item it fetches. The server leaves ParentId out unless asked, and
+ * playbackManager queues a photo's folder (and a genre's or person's library) by the first item's ParentId: stock
+ * fetched that item with getItem (every field), the cherry-picked chapters PR made it a getItems with these fields,
+ * and the photo queue lost its folder (the whole server, 23,099 items, 56 s to open, 2026-12-15).
+ */
+export const PLAYBACK_ITEM_FIELDS = [ItemFields.Chapters, ItemFields.MediaSources, ItemFields.Trickplay, ItemFields.ParentId];
+
 /** The parts of a queued item that decide whether it is fetched again before playback. */
 interface QueuedItem {
     Id?: string;

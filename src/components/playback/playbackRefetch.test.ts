@@ -1,5 +1,6 @@
+import { ItemFields } from '@jellyfin/sdk/lib/generated-client/models/item-fields';
 import { describe, expect, it } from 'vitest';
-import { playbackRefetchIds } from './playbackRefetch';
+import { PLAYBACK_ITEM_FIELDS, playbackRefetchIds } from './playbackRefetch';
 
 const SERVER = 'server-1';
 const book = (id: string, extra = {}) => ({ Id: id, ServerId: SERVER, MediaType: 'Audio', Type: 'AudioBook', ...extra });
@@ -43,5 +44,15 @@ describe('playbackRefetchIds', () => {
 
     it('returns nothing for an empty queue', () => {
         expect(playbackRefetchIds([])).toEqual([]);
+    });
+});
+
+describe('PLAYBACK_ITEM_FIELDS', () => {
+    it('asks for ParentId: a photo queues its folder by it, and without it the queue was the whole server (23,099 items, 56 s, 2026-12-15)', () => {
+        expect(PLAYBACK_ITEM_FIELDS).toContain(ItemFields.ParentId);
+    });
+
+    it('still asks for chapters, media sources and trickplay', () => {
+        expect(PLAYBACK_ITEM_FIELDS).toEqual(expect.arrayContaining([ItemFields.Chapters, ItemFields.MediaSources, ItemFields.Trickplay]));
     });
 });

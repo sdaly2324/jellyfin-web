@@ -35,7 +35,7 @@ import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
 import { MediaError } from 'types/mediaError';
 import { getMediaError } from 'utils/mediaError';
 import { bindSkipSegment } from './skipsegment.ts';
-import { playbackRefetchIds } from './playbackRefetch.ts';
+import { PLAYBACK_ITEM_FIELDS, playbackRefetchIds } from './playbackRefetch.ts';
 import * as bitrateTest from 'utils/bitrateTest';
 
 const UNLIMITED_ITEMS = -1;
@@ -135,7 +135,7 @@ function normalizeName(t) {
 function getItemsForPlayback(serverId, query) {
     const apiClient = ServerConnections.getApiClient(serverId);
 
-    query.Fields = [ItemFields.Chapters, ItemFields.MediaSources, ItemFields.Trickplay];
+    query.Fields = [...PLAYBACK_ITEM_FIELDS];
     query.ExcludeLocationTypes = 'Virtual';
     query.EnableTotalRecordCount = false;
     query.CollapseBoxSetItems = false;
