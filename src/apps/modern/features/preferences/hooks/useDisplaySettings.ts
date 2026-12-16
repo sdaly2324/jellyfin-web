@@ -105,6 +105,7 @@ async function loadDisplaySettings({
         screensaverTime: settings.screensaverTime(),
         backdropScreensaverInterval: settings.backdropScreensaverInterval(),
         slideshowInterval: settings.slideshowInterval(),
+        slideshowTransition: settings.slideshowTransition(),
         theme: settings.theme() || defaultTheme?.id || FALLBACK_THEME_ID
     };
 
@@ -150,6 +151,7 @@ async function saveDisplaySettings({
     userSettings.screensaverTime(newDisplaySettings.screensaverTime);
     userSettings.backdropScreensaverInterval(newDisplaySettings.backdropScreensaverInterval);
     userSettings.slideshowInterval(newDisplaySettings.slideshowInterval);
+    userSettings.slideshowTransition(newDisplaySettings.slideshowTransition);
     userSettings.theme(newDisplaySettings.theme);
 
     layoutManager.setLayout(normalizeValue(newDisplaySettings.layout));

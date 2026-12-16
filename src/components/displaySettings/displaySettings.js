@@ -119,6 +119,7 @@ function loadForm(context, user, userSettings) {
 
     context.querySelector('#txtBackdropScreensaverInterval').value = userSettings.backdropScreensaverInterval();
     context.querySelector('#txtSlideshowInterval').value = userSettings.slideshowInterval();
+    context.querySelector('#selectSlideshowTransition').value = userSettings.slideshowTransition();
     context.querySelector('#txtScreensaverTime').value = userSettings.screensaverTime();
 
     context.querySelector('.chkDisplayMissingEpisodes').checked = user.Configuration.DisplayMissingEpisodes || false;
@@ -165,6 +166,7 @@ function saveUser(context, user, userSettingsInstance, apiClient) {
     userSettingsInstance.screensaver(context.querySelector('.selectScreensaver').value);
     userSettingsInstance.backdropScreensaverInterval(context.querySelector('#txtBackdropScreensaverInterval').value);
     userSettingsInstance.slideshowInterval(context.querySelector('#txtSlideshowInterval').value);
+    userSettingsInstance.slideshowTransition(context.querySelector('#selectSlideshowTransition').value);
     userSettingsInstance.screensaverTime(context.querySelector('#txtScreensaverTime').value);
 
     userSettingsInstance.libraryPageSize(context.querySelector('#txtLibraryPageSize').value);

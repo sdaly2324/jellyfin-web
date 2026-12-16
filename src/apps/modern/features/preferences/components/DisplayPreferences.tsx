@@ -218,6 +218,26 @@ export function DisplayPreferences({ onChange, values }: Readonly<DisplayPrefere
             </FormControl>
 
             <FormControl fullWidth>
+                <InputLabel id='display-settings-slideshow-transition-label'>{globalize.translate('LabelSlideshowTransition')}</InputLabel>
+                <Select
+                    aria-describedby='display-settings-slideshow-transition-description'
+                    inputProps={{
+                        name: 'slideshowTransition'
+                    }}
+                    labelId='display-settings-slideshow-transition-label'
+                    onChange={onChange}
+                    value={values.slideshowTransition}
+                >
+                    <MenuItem value='slide'>{globalize.translate('SlideshowTransitionSlide')}</MenuItem>
+                    <MenuItem value='fade'>{globalize.translate('SlideshowTransitionFade')}</MenuItem>
+                    <MenuItem value='none'>{globalize.translate('None')}</MenuItem>
+                </Select>
+                <FormHelperText id='display-settings-slideshow-transition-description'>
+                    {globalize.translate('LabelSlideshowTransitionHelp')}
+                </FormHelperText>
+            </FormControl>
+
+            <FormControl fullWidth>
                 <FormControlLabel
                     aria-describedby='display-settings-faster-animations-description'
                     control={

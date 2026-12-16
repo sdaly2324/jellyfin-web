@@ -1,3 +1,5 @@
+import type { SlideshowTransition } from 'components/slideshow/slideshowTransition';
+
 export interface DisplaySettingsValues {
     customCss: string;
     dashboardTheme: string;
@@ -20,5 +22,6 @@ export interface DisplaySettingsValues {
     screensaverTime: number;
     backdropScreensaverInterval: number;
     slideshowInterval: number;
+    slideshowTransition: SlideshowTransition;
     theme: string;
 }

@@ -218,6 +218,15 @@
         <div class="fieldDescription">${LabelSlideshowIntervalHelp}</div>
     </div>
 
+    <div class="selectContainer">
+        <select is="emby-select" id="selectSlideshowTransition" label="${LabelSlideshowTransition}">
+            <option value="slide">${SlideshowTransitionSlide}</option>
+            <option value="fade">${SlideshowTransitionFade}</option>
+            <option value="none">${None}</option>
+        </select>
+        <div class="fieldDescription">${LabelSlideshowTransitionHelp}</div>
+    </div>
+
     <div class="checkboxContainer checkboxContainer-withDescription">
         <label>
             <input type="checkbox" is="emby-checkbox" id="chkFadein" />

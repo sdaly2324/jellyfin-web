@@ -9,6 +9,8 @@ import { AppFeature } from 'constants/appFeature';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { randomInt } from 'utils/number';
 
+import { parseSlideshowTransition, swiperTransitionOptions } from './slideshowTransition';
+
 import dialogHelper from '../dialogHelper/dialogHelper';
 import inputManager from '../../scripts/inputManager';
 import layoutManager from '../layoutManager';
@@ -353,6 +355,8 @@ export default function (options) {
         // eslint-disable-next-line import/no-unresolved
         import('swiper/bundle').then(({ Swiper }) => {
             swiperInstance = new Swiper(dialogElement.querySelector('.slideshowSwiperContainer'), {
+                // effect and speed; options.transition is the Photo Slideshow Transition setting (photoPlayer passes it).
+                ...swiperTransitionOptions(parseSlideshowTransition(options.transition)),
                 direction: 'horizontal',
                 // Loop is disabled due to the virtual slides option not supporting it.
                 loop: false,
@@ -368,7 +372,6 @@ export default function (options) {
                 slidesPerView: 1,
                 slidesPerColumn: 1,
                 initialSlide: swiperOptions.startIndex || 0,
-                speed: 240,
                 navigation: {
                     nextEl: '.btnSlideshowNext',
                     prevEl: '.btnSlideshowPrevious'

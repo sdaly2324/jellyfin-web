@@ -1,3 +1,4 @@
+import { parseSlideshowTransition } from 'components/slideshow/slideshowTransition';
 import { getDisplayPreferencesQuery } from 'hooks/api/useDisplayPreferences';
 import { getUserQuery } from 'hooks/api/useUser';
 import { QUERY_KEY } from 'hooks/useUsers';
@@ -497,6 +498,19 @@ export class UserSettings {
     }
 
     /**
+     * Get or set how the slideshow changes from one photo to the next. Kept on this device only, like the interval.
+     * @param {string|undefined} [val] - 'slide', 'fade' or 'none'.
+     * @return {import('components/slideshow/slideshowTransition').SlideshowTransition} The transition; 'slide' when never saved.
+     */
+    slideshowTransition(val) {
+        if (val !== undefined) {
+            return this.set('slideshowTransition', parseSlideshowTransition(val), false);
+        }
+
+        return parseSlideshowTransition(this.get('slideshowTransition', false));
+    }
+
+    /**
      * Get or set the amount of time it takes to activate the screensaver in seconds. Default 3 minutes.
      * @param {number|undefined} [val] - The amount of time it takes to activate the screensaver in seconds.
      * @return {number} The amount of time it takes to activate the screensaver in seconds.
@@ -749,6 +763,7 @@ export const theme = currentSettings.theme.bind(currentSettings);
 export const screensaver = currentSettings.screensaver.bind(currentSettings);
 export const backdropScreensaverInterval = currentSettings.backdropScreensaverInterval.bind(currentSettings);
 export const slideshowInterval = currentSettings.slideshowInterval.bind(currentSettings);
+export const slideshowTransition = currentSettings.slideshowTransition.bind(currentSettings);
 export const screensaverTime = currentSettings.screensaverTime.bind(currentSettings);
 export const libraryPageSize = currentSettings.libraryPageSize.bind(currentSettings);
 export const maxDaysForNextUp = currentSettings.maxDaysForNextUp.bind(currentSettings);
