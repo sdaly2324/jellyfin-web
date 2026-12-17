@@ -170,6 +170,20 @@ class AppSettings {
     }
 
     /**
+     * Get or set 'Prefer SDH subtitles' state, for this device (fork, sean). The server swaps a default full subtitle
+     * for a hearing impaired one of the same language when the playback request says so.
+     * @param {boolean|undefined} val - Flag to enable 'Prefer SDH subtitles' or undefined.
+     * @return {boolean} 'Prefer SDH subtitles' state.
+     */
+    preferHearingImpairedSubtitles(val) {
+        if (val !== undefined) {
+            return this.set('preferHearingImpairedSubtitles', val.toString());
+        }
+
+        return toBoolean(this.get('preferHearingImpairedSubtitles'), false);
+    }
+
+    /**
      * Get or set 'Enable DTS' state.
      * @param {boolean|undefined} val - Flag to enable 'Enable DTS' or undefined.
      * @return {boolean} 'Enable DTS' state.

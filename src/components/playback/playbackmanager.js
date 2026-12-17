@@ -36,6 +36,7 @@ import { MediaError } from 'types/mediaError';
 import { getMediaError } from 'utils/mediaError';
 import { bindSkipSegment } from './skipsegment.ts';
 import { PLAYBACK_ITEM_FIELDS, playbackRefetchIds } from './playbackRefetch.ts';
+import { playbackInfoSubtitleOptions } from './playbackInfoSubtitleOptions.ts';
 import * as bitrateTest from 'utils/bitrateTest';
 
 const UNLIMITED_ITEMS = -1;
@@ -513,7 +514,7 @@ async function getPlaybackInfo(player, apiClient, item, deviceProfile, mediaSour
         query.DirectPlayProtocols = player.getDirectPlayProtocols();
     }
 
-    query.AlwaysBurnInSubtitleWhenTranscoding = appSettings.alwaysBurnInSubtitleWhenTranscoding();
+    Object.assign(query, playbackInfoSubtitleOptions(appSettings));
 
     query.DeviceProfile = deviceProfile;
 

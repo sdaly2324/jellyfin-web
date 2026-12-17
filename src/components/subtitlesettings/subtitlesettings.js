@@ -82,6 +82,7 @@ function loadForm(context, user, userSettings, appearanceSettings, apiClient) {
         context.querySelector('#selectSubtitleBurnIn').dispatchEvent(new CustomEvent('change', {}));
         toggleBitmapSubtitleAspectModeField(context);
         context.querySelector('#chkAlwaysBurnInSubtitleWhenTranscoding').checked = appSettings.alwaysBurnInSubtitleWhenTranscoding();
+        context.querySelector('#chkPreferHearingImpairedSubtitles').checked = appSettings.preferHearingImpairedSubtitles();
 
         onAppearanceFieldChange({
             target: context.querySelector('#selectTextSize')
@@ -109,6 +110,7 @@ function save(instance, context, userId, userSettings, apiClient, enableSaveConf
     appSettings.set('subtitleburnin', context.querySelector('#selectSubtitleBurnIn').value);
     appSettings.set('subtitlerenderpgs', context.querySelector('#chkSubtitleRenderPgs').checked);
     appSettings.alwaysBurnInSubtitleWhenTranscoding(context.querySelector('#chkAlwaysBurnInSubtitleWhenTranscoding').checked);
+    appSettings.preferHearingImpairedSubtitles(context.querySelector('#chkPreferHearingImpairedSubtitles').checked);
 
     apiClient.getUser(userId).then(function (user) {
         saveUser(context, user, userSettings, instance.appearanceKey, apiClient).then(function () {

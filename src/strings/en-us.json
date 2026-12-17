@@ -1470,6 +1470,8 @@
     "PreferEmbeddedExtrasTitlesOverFileNamesHelp": "Extras often have the same embedded name as the parent, check this to use embedded titles for them anyway.",
     "PreferEmbeddedTitlesOverFileNames": "Prefer embedded titles over filenames",
     "PreferEmbeddedTitlesOverFileNamesHelp": "Determine the display title to use when no internet metadata or local metadata is available.",
+    "PreferHearingImpairedSubtitles": "Prefer SDH subtitles",
+    "PreferHearingImpairedSubtitlesHelp": "When a video has subtitles for the hearing impaired (SDH) in the language that would be shown, show those instead of the regular ones. Forced subtitles are not affected. A track you picked yourself for a video is still remembered. Applies to this device only.",
     "PreferNonstandardArtistsTag": "Prefer ARTISTS tag if available",
     "PreferNonstandardArtistsTagHelp": "Use the non-standard ARTISTS tag instead of ARTIST tag when available.",
     "AllowEmbeddedSubtitles": "Disable different types of embedded subtitles",

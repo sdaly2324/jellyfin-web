@@ -23,6 +23,7 @@ import listView from 'components/listview/listview';
 import loading from 'components/loading/loading';
 import ItemDetailsMetadataList from 'components/itemDetails/ItemDetailsMetadataList';
 import { playbackManager } from 'components/playback/playbackmanager';
+import { hasHearingImpairedSubtitle, serverSubtitleDefault } from 'components/playback/sdhSubtitleDefault';
 import { appRouter } from 'components/router/appRouter';
 import itemShortcuts from 'components/shortcuts';
 import { AppFeature } from 'constants/appFeature';
@@ -36,6 +37,7 @@ import dom from 'utils/dom';
 import { renderComponent } from 'utils/reactUtils';
 import { download } from 'scripts/fileDownloader';
 import libraryMenu from 'scripts/libraryMenu';
+import appSettings from 'scripts/settings/appSettings';
 import * as userSettings from 'scripts/settings/userSettings';
 import Dashboard from 'utils/dashboard';
 import Events from 'utils/events';
@@ -323,6 +325,26 @@ function renderSubtitleSelections(page, mediaSources) {
     } else {
         page.querySelector('.selectSubtitlesContainer').classList.add('hide');
     }
+
+    showSdhSubtitleDefault(select, mediaSource, String(selectedId));
+}
+
+// Fork (sean), "Prefer SDH subtitles": Play sends this dropdown's value, so it must start on the track the server picks
+// with this device's preference (src/components/playback/sdhSubtitleDefault.ts).
+function showSdhSubtitleDefault(select, mediaSource, shownValue) {
+    if (!appSettings.preferHearingImpairedSubtitles() || !mediaSource.Id || !hasHearingImpairedSubtitle(mediaSource)) {
+        return;
+    }
+
+    serverSubtitleDefault(ServerConnections.currentApiClient(), mediaSource.Id).then(function (index) {
+        // Leave it alone if the user picked a track meanwhile, or another version is shown now.
+        if (index == null || select.value !== shownValue || !select.querySelector(`option[value="${index}"]`)) {
+            return;
+        }
+        select.value = String(index);
+    }).catch(function (err) {
+        console.warn('[ItemDetails] could not ask the server for the SDH subtitle default', err);
+    });
 }
 
 function reloadPlayButtons(page, item) {
