@@ -172,7 +172,7 @@ class AppSettings {
     /**
      * Get or set 'Prefer SDH subtitles' state, for this device (fork, sean). The server swaps a default full subtitle
      * for a hearing impaired one of the same language when the playback request says so.
-     * @param {boolean|undefined} val - Flag to enable 'Prefer SDH subtitles' or undefined.
+     * @param {boolean} [val] - Flag to enable 'Prefer SDH subtitles'; omit it to read the state.
      * @return {boolean} 'Prefer SDH subtitles' state.
      */
     preferHearingImpairedSubtitles(val) {
