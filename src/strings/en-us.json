@@ -1285,6 +1285,8 @@
     "Mute": "Mute",
     "MySubtitles": "My Subtitles",
     "Name": "Name",
+    "Narrator": "Narrator",
+    "Narrators": "Narrators",
     "Native": "Native",
     "NativeSubtitleStylingHelp": "Subtitle styling will not work on some devices. However, it does not come with any performance overhead.",
     "NetworkingPageLoadError": "Failed to load networking settings",

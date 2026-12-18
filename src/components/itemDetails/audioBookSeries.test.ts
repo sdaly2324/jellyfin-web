@@ -1,6 +1,38 @@
 import { describe, expect, test } from 'vitest';
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-item-kind';
-import { formatSeriesPosition, hasSeriesRow } from './audioBookSeries';
+import { formatSeriesPosition, hasSeriesRow, seriesBookCount } from './audioBookSeries';
+
+const malazan = (indexNumber?: number, seriesName = 'Malazan Book of the Fallen') => ({
+    Type: BaseItemKind.AudioBook, SeriesName: seriesName, IndexNumber: indexNumber
+});
+
+describe('seriesBookCount', () => {
+    test('two narrations of one series count each book once (Haag 4-10 + Lister/Page 1-10 = 10)', () => {
+        const lister = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => malazan(n));
+        const haag = [4, 5, 6, 7, 8, 9, 10].map(n => malazan(n));
+        expect(seriesBookCount('Malazan Book of the Fallen', [...haag, ...lister])).toBe(10);
+    });
+
+    test('only books of the same series count', () => {
+        const books = [malazan(1), malazan(2), malazan(1, 'Witness'), malazan(2, 'Witness'), malazan(3, 'Witness')];
+        expect(seriesBookCount('Witness', books)).toBe(3);
+    });
+
+    test('a book without a number counts on its own', () => {
+        expect(seriesBookCount('In 90 Minutes', [malazan(undefined, 'In 90 Minutes'), malazan(undefined, 'In 90 Minutes')]))
+            .toBe(2);
+        expect(seriesBookCount('Mixed', [malazan(1, 'Mixed'), malazan(1, 'Mixed'), malazan(undefined, 'Mixed')])).toBe(2);
+    });
+
+    test('a half number (2.5) is its own book', () => {
+        expect(seriesBookCount('S', [malazan(2, 'S'), malazan(2.5, 'S')])).toBe(2);
+    });
+
+    test('no books of the series: no count', () => {
+        expect(seriesBookCount('Malazan Book of the Fallen', [])).toBeUndefined();
+        expect(seriesBookCount('Malazan Book of the Fallen', [malazan(1, 'Witness')])).toBeUndefined();
+    });
+});
 
 describe('hasSeriesRow', () => {
     test('an audiobook with a series', () => {

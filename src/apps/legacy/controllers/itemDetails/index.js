@@ -22,7 +22,8 @@ import layoutManager from 'components/layoutManager';
 import listView from 'components/listview/listview';
 import loading from 'components/loading/loading';
 import AudioBookSeriesRow from 'components/itemDetails/AudioBookSeriesRow';
-import { hasSeriesRow } from 'components/itemDetails/audioBookSeries';
+import { albumUnderTitle, artistLineLabel } from 'components/itemDetails/audioBookNameLine';
+import { hasSeriesRow, seriesBookCount } from 'components/itemDetails/audioBookSeries';
 import ItemDetailsMetadataList from 'components/itemDetails/ItemDetailsMetadataList';
 import { playbackManager } from 'components/playback/playbackmanager';
 import { hasHearingImpairedSubtitle, serverSubtitleDefault } from 'components/playback/sdhSubtitleDefault';
@@ -459,7 +460,9 @@ function renderName(item, container, context) {
     let parentNameLast = false;
 
     if (item.AlbumArtists) {
-        parentNameHtml.push(getArtistLinksHtml(item.AlbumArtists, item.ServerId, context));
+        const label = artistLineLabel(item);
+        const artistLinks = getArtistLinksHtml(item.AlbumArtists, item.ServerId, context);
+        parentNameHtml.push(label ? `${escapeHtml(globalize.translate(label))}: ${artistLinks}` : artistLinks);
         parentNameLast = true;
     } else if (item.ArtistItems?.length && item.Type === 'MusicVideo') {
         parentNameHtml.push(getArtistLinksHtml(item.ArtistItems, item.ServerId, context));
@@ -478,7 +481,7 @@ function renderName(item, container, context) {
         parentNameHtml.push(escapeHtml(item.SeasonName || 'S' + item.ParentIndexNumber));
     } else if (item.Album && item.AlbumId && (item.Type === 'MusicVideo' || item.Type === 'Audio')) {
         parentNameHtml.push(`<a style="color:inherit;" class="button-link itemAction" is="emby-linkbutton" href="#" data-action="${ItemAction.Link}" data-id="${item.AlbumId}" data-serverid="${item.ServerId}" data-type="MusicAlbum" data-isfolder="true">${escapeHtml(item.Album)}</a>`);
-    } else if (item.Album) {
+    } else if (item.Album && albumUnderTitle(item)) {
         parentNameHtml.push(escapeHtml(item.Album));
     }
 
@@ -1039,18 +1042,19 @@ function renderAudioBookSeries(instance, item, apiClient) {
         instance._unmount.push(renderComponent(AudioBookSeriesRow, { item, bookCount, context: inferContext(item) }, renderTarget));
     };
 
-    if (!item.ParentId) {
+    // The series total comes from the author's audiobooks, placeholders included, one per book number: a series
+    // narrated twice lives in two folders (Sean, 2026-12-18). A book without an album artist falls back to its folder.
+    const artistIds = (item.AlbumArtists || []).map(artist => artist.Id).filter(Boolean);
+    if (!artistIds.length && !item.ParentId) {
         renderRow(undefined);
         return renderTarget;
     }
 
-    // every book in the series folder counts, placeholders included (Sean, 2026-12-18)
     apiClient.getItems(apiClient.getCurrentUserId(), {
-        ParentId: item.ParentId,
-        IncludeItemTypes: BaseItemKind.AudioBook,
-        Limit: 0
+        ...(artistIds.length ? { AlbumArtistIds: artistIds.join(','), Recursive: true } : { ParentId: item.ParentId }),
+        IncludeItemTypes: BaseItemKind.AudioBook
     }).then(result => {
-        renderRow(result.TotalRecordCount);
+        renderRow(seriesBookCount(item.SeriesName, result.Items || []));
     }).catch(error => {
         console.warn('[itemDetails] series book count failed', error);
         renderRow(undefined);
@@ -1083,6 +1087,13 @@ function renderDetails(page, instance, item, apiClient, context) {
 
             if (type === PersonKind.Author && hasSeriesRow(item)) {
                 itemDetailsGroup.appendChild(renderAudioBookSeries(instance, item, apiClient));
+            }
+
+            // the narrators, under the Series row (Sean, 2026-12-18); only audiobooks carry Narrator people
+            if (type === PersonKind.Author) {
+                const narratorTarget = document.createElement('div');
+                instance._unmount.push(renderComponent(ItemDetailsMetadataList, { type: PersonKind.Narrator, item, context: inferContext(item) }, narratorTarget));
+                itemDetailsGroup.appendChild(narratorTarget);
             }
         }
     }

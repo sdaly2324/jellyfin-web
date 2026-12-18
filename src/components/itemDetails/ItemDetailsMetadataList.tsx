@@ -45,10 +45,12 @@ const ItemDetailsMetadataList: FC<ItemDetailsMetadataListProps> = ({
     );
 };
 
-function getLabel(type: BaseItemKind | PersonKind, itemCount: number): string | null {
+export function getLabel(type: BaseItemKind | PersonKind, itemCount: number): string | null {
     switch (type) {
         case PersonKind.Author:
             return globalize.translate(itemCount > 1 ? 'Authors' : 'Author');
+        case PersonKind.Narrator:
+            return globalize.translate(itemCount > 1 ? 'Narrators' : 'Narrator');
         case PersonKind.Creator:
             return globalize.translate(itemCount > 1 ? 'Creators' : 'Creator');
         case PersonKind.Director:
@@ -78,6 +80,7 @@ function getLink(type: BaseItemKind | PersonKind, item: BaseItemDto, context: st
 function getRouteType(type: BaseItemKind | PersonKind, context: string): string | null {
     switch (type) {
         case PersonKind.Author:
+        case PersonKind.Narrator:
         case PersonKind.Creator:
         case PersonKind.Director:
         case PersonKind.Writer:
@@ -91,9 +94,10 @@ function getRouteType(type: BaseItemKind | PersonKind, context: string): string 
     return null;
 }
 
-function getMetadataItems(type: BaseItemKind | PersonKind, item: BaseItemDto): NameGuidPair[] | null {
+export function getMetadataItems(type: BaseItemKind | PersonKind, item: BaseItemDto): NameGuidPair[] | null {
     switch (type) {
         case PersonKind.Author:
+        case PersonKind.Narrator:
         case PersonKind.Creator:
         case PersonKind.Director:
         case PersonKind.Writer:
