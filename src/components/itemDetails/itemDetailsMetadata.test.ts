@@ -1,10 +1,7 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-item-kind';
 import { PersonKind } from '@jellyfin/sdk/lib/generated-client/models/person-kind';
-import { getLabel, getMetadataItems } from './itemDetailsMetadata';
-
-// hoisted above the imports by vitest
-vi.mock('lib/globalize', () => ({ default: { translate: (key: string) => key } }));
+import { getLabelKey, getMetadataItems } from './itemDetailsMetadata';
 
 const book = {
     Type: BaseItemKind.AudioBook,
@@ -23,8 +20,8 @@ describe('Narrator row (Sean, 2026-12-18)', () => {
     });
 
     test('labelled Narrator, or Narrators for several', () => {
-        expect(getLabel(PersonKind.Narrator, 1)).toBe('Narrator');
-        expect(getLabel(PersonKind.Narrator, 2)).toBe('Narrators');
+        expect(getLabelKey(PersonKind.Narrator, 1)).toBe('Narrator');
+        expect(getLabelKey(PersonKind.Narrator, 2)).toBe('Narrators');
     });
 
     test('no narrators: no row', () => {

@@ -7,7 +7,8 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import LinkButton from 'elements/emby-button/LinkButton';
 import { appRouter } from 'components/router/appRouter';
-import { getLabel, getMetadataItems } from './itemDetailsMetadata';
+import globalize from 'lib/globalize';
+import { getLabelKey, getMetadataItems } from './itemDetailsMetadata';
 
 interface ItemDetailsMetadataListProps {
     item: BaseItemDto;
@@ -26,10 +27,12 @@ const ItemDetailsMetadataList: FC<ItemDetailsMetadataListProps> = ({
         return null;
     }
 
+    const labelKey = getLabelKey(type, items.length);
+
     return (
         <Box className='detailsGroupItem'>
             <Typography className='label'>
-                {getLabel(type, items.length)}
+                {labelKey ? globalize.translate(labelKey) : null}
             </Typography>
             <Box className='focuscontainer-x'>
                 {items.map((metadataItem, index) => (

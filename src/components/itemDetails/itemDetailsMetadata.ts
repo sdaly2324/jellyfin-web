@@ -2,27 +2,27 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client';
 import type { NameGuidPair } from '@jellyfin/sdk/lib/generated-client/models/name-guid-pair';
 import { PersonKind } from '@jellyfin/sdk/lib/generated-client/models/person-kind';
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-item-kind';
-import globalize from 'lib/globalize';
+// The rows' label key and entries, kept apart from ItemDetailsMetadataList.tsx and free of app imports
+// (globalize, the router and LinkButton all reach apphost / layoutManager, which need a started app),
+// so tests import them as they are.
 
-// The rows' label and entries, kept apart from ItemDetailsMetadataList.tsx so tests can import them
-// without the router and button chain (scrollManager -> layoutManager needs a started app).
-
-export function getLabel(type: BaseItemKind | PersonKind, itemCount: number): string | null {
+/** The translation key of a row's label: the plural when it lists several. */
+export function getLabelKey(type: BaseItemKind | PersonKind, itemCount: number): string | null {
     switch (type) {
         case PersonKind.Author:
-            return globalize.translate(itemCount > 1 ? 'Authors' : 'Author');
+            return itemCount > 1 ? 'Authors' : 'Author';
         case PersonKind.Narrator:
-            return globalize.translate(itemCount > 1 ? 'Narrators' : 'Narrator');
+            return itemCount > 1 ? 'Narrators' : 'Narrator';
         case PersonKind.Creator:
-            return globalize.translate(itemCount > 1 ? 'Creators' : 'Creator');
+            return itemCount > 1 ? 'Creators' : 'Creator';
         case PersonKind.Director:
-            return globalize.translate(itemCount > 1 ? 'Directors' : 'Director');
+            return itemCount > 1 ? 'Directors' : 'Director';
         case PersonKind.Writer:
-            return globalize.translate(itemCount > 1 ? 'Writers' : 'Writer');
+            return itemCount > 1 ? 'Writers' : 'Writer';
         case BaseItemKind.Studio:
-            return globalize.translate(itemCount > 1 ? 'Studios' : 'Studio');
+            return itemCount > 1 ? 'Studios' : 'Studio';
         case BaseItemKind.Genre:
-            return globalize.translate(itemCount > 1 ? 'Genres' : 'Genre');
+            return itemCount > 1 ? 'Genres' : 'Genre';
     }
 
     return null;
