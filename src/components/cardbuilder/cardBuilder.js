@@ -40,6 +40,7 @@ import {
     resolveCardImageContainerCssClasses,
     resolveMixedShapeByAspectRatio
 } from './utils/builder';
+import { getAudioBookAuthor, isParentTitleUnderneath } from './utils/footerText';
 import { getBackdropShape, getPortraitShape, getSquareShape } from './utils/shape';
 import { getCardImageUrl } from './utils/url';
 
@@ -385,7 +386,7 @@ function getCardFooterText(item, apiClient, options, footerClass, progressHtml, 
     const serverId = item.ServerId || options.serverId;
 
     let lines = [];
-    const parentTitleUnderneath = item.Type === 'MusicAlbum' || item.Type === 'Audio' || item.Type === 'MusicVideo';
+    const parentTitleUnderneath = isParentTitleUnderneath(item.Type);
     let titleAdded;
 
     if (showOtherText && (options.showParentTitle || options.showParentTitleOrTitle) && !parentTitleUnderneath) {
@@ -438,7 +439,10 @@ function getCardFooterText(item, apiClient, options, footerClass, progressHtml, 
 
     if (showOtherText) {
         if (options.showParentTitle && parentTitleUnderneath) {
-            if (flags.isOuterFooter && item.AlbumArtists?.length) {
+            if (item.Type === BaseItemKind.AudioBook) {
+                // the author as plain text: album artist links lead to a music artist page
+                lines.push(escapeHtml(getAudioBookAuthor(item)));
+            } else if (flags.isOuterFooter && item.AlbumArtists?.length) {
                 const artistText = item.AlbumArtists
                     .map(artist => {
                         artist.ServerId = serverId;

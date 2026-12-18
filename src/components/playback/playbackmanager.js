@@ -37,6 +37,7 @@ import { getMediaError } from 'utils/mediaError';
 import { bindSkipSegment } from './skipsegment.ts';
 import { PLAYBACK_ITEM_FIELDS, playbackRefetchIds } from './playbackRefetch.ts';
 import { playbackInfoSubtitleOptions } from './playbackInfoSubtitleOptions.ts';
+import { isAudioBookPlaceholder } from './audioBookPlaceholder.ts';
 import * as bitrateTest from 'utils/bitrateTest';
 
 const UNLIMITED_ITEMS = -1;
@@ -1062,6 +1063,10 @@ export class PlaybackManager {
             }
 
             if (item.LocationType === 'Virtual' && itemType !== 'Program') {
+                return false;
+            }
+
+            if (isAudioBookPlaceholder(item)) {
                 return false;
             }
 

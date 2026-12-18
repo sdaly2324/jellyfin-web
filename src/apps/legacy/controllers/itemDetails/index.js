@@ -21,6 +21,8 @@ import mediaInfo from 'components/mediainfo/mediainfo';
 import layoutManager from 'components/layoutManager';
 import listView from 'components/listview/listview';
 import loading from 'components/loading/loading';
+import AudioBookSeriesRow from 'components/itemDetails/AudioBookSeriesRow';
+import { hasSeriesRow } from 'components/itemDetails/audioBookSeries';
 import ItemDetailsMetadataList from 'components/itemDetails/ItemDetailsMetadataList';
 import { playbackManager } from 'components/playback/playbackmanager';
 import { hasHearingImpairedSubtitle, serverSubtitleDefault } from 'components/playback/sdhSubtitleDefault';
@@ -1030,6 +1032,33 @@ function renderTagline(page, item) {
     }
 }
 
+/** The Series row under Author, rendered once the series folder's book count is known (or failed). */
+function renderAudioBookSeries(instance, item, apiClient) {
+    const renderTarget = document.createElement('div');
+    const renderRow = (bookCount) => {
+        instance._unmount.push(renderComponent(AudioBookSeriesRow, { item, bookCount, context: inferContext(item) }, renderTarget));
+    };
+
+    if (!item.ParentId) {
+        renderRow(undefined);
+        return renderTarget;
+    }
+
+    // every book in the series folder counts, placeholders included (Sean, 2026-12-18)
+    apiClient.getItems(apiClient.getCurrentUserId(), {
+        ParentId: item.ParentId,
+        IncludeItemTypes: BaseItemKind.AudioBook,
+        Limit: 0
+    }).then(result => {
+        renderRow(result.TotalRecordCount);
+    }).catch(error => {
+        console.warn('[itemDetails] series book count failed', error);
+        renderRow(undefined);
+    });
+
+    return renderTarget;
+}
+
 function renderDetails(page, instance, item, apiClient, context) {
     const itemDetailsGroup = page.querySelector('.itemDetailsGroup');
 
@@ -1051,6 +1080,10 @@ function renderDetails(page, instance, item, apiClient, context) {
 
             instance._unmount.push(unmountMethod);
             itemDetailsGroup.appendChild(renderTarget);
+
+            if (type === PersonKind.Author && hasSeriesRow(item)) {
+                itemDetailsGroup.appendChild(renderAudioBookSeries(instance, item, apiClient));
+            }
         }
     }
 
