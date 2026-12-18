@@ -1,12 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
 import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-item-kind';
 import { PersonKind } from '@jellyfin/sdk/lib/generated-client/models/person-kind';
-import { getLabel, getMetadataItems } from './ItemDetailsMetadataList';
+import { getLabel, getMetadataItems } from './itemDetailsMetadata';
 
 // hoisted above the imports by vitest
 vi.mock('lib/globalize', () => ({ default: { translate: (key: string) => key } }));
-vi.mock('components/router/appRouter', () => ({ appRouter: { getRouteUrl: () => '#' } }));
-vi.mock('elements/emby-button/LinkButton', () => ({ default: () => null }));
 
 const book = {
     Type: BaseItemKind.AudioBook,

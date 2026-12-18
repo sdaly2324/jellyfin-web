@@ -7,7 +7,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import LinkButton from 'elements/emby-button/LinkButton';
 import { appRouter } from 'components/router/appRouter';
-import globalize from 'lib/globalize';
+import { getLabel, getMetadataItems } from './itemDetailsMetadata';
 
 interface ItemDetailsMetadataListProps {
     item: BaseItemDto;
@@ -45,27 +45,6 @@ const ItemDetailsMetadataList: FC<ItemDetailsMetadataListProps> = ({
     );
 };
 
-export function getLabel(type: BaseItemKind | PersonKind, itemCount: number): string | null {
-    switch (type) {
-        case PersonKind.Author:
-            return globalize.translate(itemCount > 1 ? 'Authors' : 'Author');
-        case PersonKind.Narrator:
-            return globalize.translate(itemCount > 1 ? 'Narrators' : 'Narrator');
-        case PersonKind.Creator:
-            return globalize.translate(itemCount > 1 ? 'Creators' : 'Creator');
-        case PersonKind.Director:
-            return globalize.translate(itemCount > 1 ? 'Directors' : 'Director');
-        case PersonKind.Writer:
-            return globalize.translate(itemCount > 1 ? 'Writers' : 'Writer');
-        case BaseItemKind.Studio:
-            return globalize.translate(itemCount > 1 ? 'Studios' : 'Studio');
-        case BaseItemKind.Genre:
-            return globalize.translate(itemCount > 1 ? 'Genres' : 'Genre');
-    }
-
-    return null;
-}
-
 function getLink(type: BaseItemKind | PersonKind, item: BaseItemDto, context: string, metadataItem: NameGuidPair): string {
     const stubItem = {
         Id: metadataItem.Id,
@@ -89,26 +68,6 @@ function getRouteType(type: BaseItemKind | PersonKind, context: string): string 
             return 'Studio';
         case BaseItemKind.Genre:
             return context === 'music' ? 'MusicGenre' : 'Genre';
-    }
-
-    return null;
-}
-
-export function getMetadataItems(type: BaseItemKind | PersonKind, item: BaseItemDto): NameGuidPair[] | null {
-    switch (type) {
-        case PersonKind.Author:
-        case PersonKind.Narrator:
-        case PersonKind.Creator:
-        case PersonKind.Director:
-        case PersonKind.Writer:
-            return item.People?.filter(person => person.Type === type).map(person => ({ Id: person.Id, Name: person.Name })) ?? null;
-        case BaseItemKind.Studio:
-            if (item.Type === BaseItemKind.BoxSet || item.Type === BaseItemKind.Playlist) {
-                return null;
-            }
-            return item.Studios ?? null;
-        case BaseItemKind.Genre:
-            return item.GenreItems ?? null;
     }
 
     return null;
