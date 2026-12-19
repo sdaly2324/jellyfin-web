@@ -24,6 +24,14 @@ describe('seriesBookCount', () => {
         expect(seriesBookCount('Mixed', [malazan(1, 'Mixed'), malazan(1, 'Mixed'), malazan(undefined, 'Mixed')])).toBe(2);
     });
 
+    test('books of every author count: a co-written series (Pern: Anne, Todd, Gigi McCaffrey = 29)', () => {
+        const pern = Array.from({ length: 29 }, (_, i) => ({
+            ...malazan(i + 1, 'Pern'),
+            AlbumArtists: [{ Name: [22, 25, 26].includes(i + 1) ? 'Todd McCaffrey' : i + 1 === 29 ? 'Gigi McCaffrey' : 'Anne McCaffrey' }]
+        }));
+        expect(seriesBookCount('Pern', pern)).toBe(29);
+    });
+
     test('a half number (2.5) is its own book', () => {
         expect(seriesBookCount('S', [malazan(2, 'S'), malazan(2.5, 'S')])).toBe(2);
     });
@@ -69,7 +77,12 @@ describe('formatSeriesPosition', () => {
         expect(formatSeriesPosition(6, 0)).toBe('6');
     });
 
-    test('a number past the count is shown as is, so a missing placeholder shows up', () => {
-        expect(formatSeriesPosition(7, 6)).toBe('7/6');
+    test('a number past the count: the number alone (a series with no placeholders, Fulgrim = Horus Heresy 5 of 1 owned)', () => {
+        expect(formatSeriesPosition(5, 1)).toBe('5');
+        expect(formatSeriesPosition(7, 6)).toBe('7');
+    });
+
+    test('the last book of a full series still shows its total', () => {
+        expect(formatSeriesPosition(29, 29)).toBe('29/29');
     });
 });

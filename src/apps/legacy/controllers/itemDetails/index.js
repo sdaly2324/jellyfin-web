@@ -1035,24 +1035,21 @@ function renderTagline(page, item) {
     }
 }
 
-/** The Series row under Author, rendered once the series folder's book count is known (or failed). */
+/** The Series row under Author, rendered once the series' book count is known (or failed). */
 function renderAudioBookSeries(instance, item, apiClient) {
     const renderTarget = document.createElement('div');
     const renderRow = (bookCount) => {
         instance._unmount.push(renderComponent(AudioBookSeriesRow, { item, bookCount, context: inferContext(item) }, renderTarget));
     };
 
-    // The series total comes from the author's audiobooks, placeholders included, one per book number: a series
-    // narrated twice lives in two folders (Sean, 2026-12-18). A book without an album artist falls back to its folder.
-    const artistIds = (item.AlbumArtists || []).map(artist => artist.Id).filter(Boolean);
-    if (!artistIds.length && !item.ParentId) {
-        renderRow(undefined);
-        return renderTarget;
-    }
-
+    // The series total comes from every audiobook with the series' name, placeholders included, one per book number:
+    // a series narrated twice lives in two folders, and a co-written one has books by several authors (Sean,
+    // 2026-12-18). The API has no series-name filter for audiobooks, so seriesBookCount picks them from all of them.
     apiClient.getItems(apiClient.getCurrentUserId(), {
-        ...(artistIds.length ? { AlbumArtistIds: artistIds.join(','), Recursive: true } : { ParentId: item.ParentId }),
-        IncludeItemTypes: BaseItemKind.AudioBook
+        Recursive: true,
+        IncludeItemTypes: BaseItemKind.AudioBook,
+        EnableImages: false,
+        EnableUserData: false
     }).then(result => {
         renderRow(seriesBookCount(item.SeriesName, result.Items || []));
     }).catch(error => {
