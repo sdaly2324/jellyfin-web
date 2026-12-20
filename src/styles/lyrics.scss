@@ -23,6 +23,12 @@
     transition-duration: 150ms;
 }
 
+// The markers at both ends of the rendered window of lines (controllers/lyrics.js): near the screen, they grow it.
+.lyricsWindowEdge {
+    height: 1px;
+    flex-shrink: 0;
+}
+
 .futureLyric {
     opacity: 0.3;
 }

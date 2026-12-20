@@ -3,6 +3,7 @@ import escapeHtml from 'escape-html';
 
 import { AutoScroll } from 'apps/legacy/features/lyrics/constants/autoScroll';
 import { changedLineRange, lyricIndexAt } from 'apps/legacy/features/lyrics/utils/lyricLines';
+import { clippedRange, extendedWindow, isWindowBehind, windowAround } from 'apps/legacy/features/lyrics/utils/lyricWindow';
 import autoFocuser from 'components/autoFocuser';
 import { appRouter } from 'components/router/appRouter';
 import layoutManager from 'components/layoutManager';
@@ -23,24 +24,53 @@ let currentItem;
 let savedLyrics;
 let isDynamicLyric = false;
 let autoScroll = AutoScroll.Instant;
-// The rendered line elements, by lyric index, and the index painted as current (-1 before the first line,
-// undefined before the first paint). A book's read-along has thousands of lines, so each time update re-classes
-// only the lines whose state changed instead of walking them all.
+// A book's read-along has thousands of lines (a 23-hour book ~22,000), and building them all froze the LG TV. So the
+// page holds only a window of lines around the current one (`renderedWindow`, inclusive lyric indexes), grown by a
+// chunk when the user scrolls near either end and rebuilt around the current line when playback runs off it.
+const WINDOW_LINES_BEFORE = 50;
+const WINDOW_LINES_AFTER = 150;
+// Rebuild once the current line is this close to the window's end, so the next lines are always on the page.
+const WINDOW_LEAD_LINES = 50;
+const WINDOW_EXTEND_LINES = 100;
+// How far off screen an end of the window starts growing.
+const WINDOW_EDGE_MARGIN = '1000px 0px';
+
+// The rendered line elements in window order (lyric index - renderedWindow.from), and the index painted as current
+// (-1 before the first line, undefined before the first paint). Each time update re-classes only the lines whose
+// state changed instead of walking them all.
+let renderedWindow = null;
 let lineElements = [];
 let paintedLineIndex;
+let windowEdgeObserver = null;
 
-function lyricHtmlReducer(htmlAccumulator, lyric, index) {
+function lyricHtml(lyric, index) {
     const elem = layoutManager.tv ? 'button' : 'div';
     const classes = [];
     if (isDynamicLyric) classes.push('dynamicLyric');
     if (layoutManager.tv) classes.push('listItem', 'show-focus');
     const lyricTime = typeof lyric.Start !== 'undefined' ? `data-lyrictime="${lyric.Start}"` : '';
 
-    htmlAccumulator += `<${elem} class="lyricsLine ${classes.join(' ')}" id="lyricPosition${index}" ${lyricTime}>
+    return `<${elem} class="lyricsLine ${classes.join(' ')}" id="lyricPosition${index}" ${lyricTime}>
     ${escapeHtml(lyric.Text)}
 </${elem}>`;
+}
 
-    return htmlAccumulator;
+/** The HTML of lyric lines `from`..`to` (inclusive), each keeping its lyric index in its id. */
+function linesHtml(lyrics, from, to) {
+    let html = '';
+    for (let index = from; index <= to; index++) html += lyricHtml(lyrics[index], index);
+    return html;
+}
+
+/** The element whose scrolling moves `elem`: the nearest scrollable ancestor, else the document. */
+function scrollParentOf(elem) {
+    for (let parent = elem.parentElement; parent; parent = parent.parentElement) {
+        const overflowY = getComputedStyle(parent).overflowY;
+        if ((overflowY === 'auto' || overflowY === 'scroll') && parent.scrollHeight > parent.clientHeight) {
+            return parent;
+        }
+    }
+    return document.scrollingElement || document.documentElement;
 }
 
 function getCurrentPlayTime() {
@@ -62,24 +92,94 @@ export default function (view) {
         }
     }
 
-    // Lines before the current one are past, after it future. Only the lines whose state changed since the last
-    // paint are touched, and the current line scrolls into view only when it changes.
+    // Lines before the current one are past, after it future.
+    function paintLine(lyricIndex, currentLine) {
+        const lyric = lineElements[lyricIndex - renderedWindow.from];
+        if (lyricIndex < currentLine) {
+            lyric.classList.remove('futureLyric');
+            lyric.classList.add('pastLyric');
+        } else if (lyricIndex === currentLine) {
+            setCurrentLyricClassOnLine(lyric);
+        } else {
+            lyric.classList.remove('pastLyric');
+            lyric.classList.add('futureLyric');
+        }
+    }
+
+    // Only the lines on the page whose state changed since the last paint are touched, and the current line scrolls
+    // into view only when it changes. While the page follows playback, the window is rebuilt around the current
+    // line before it runs off the page (or a seek lands outside it); a user scrolling the page keeps their window.
     function updateLyricLines(currentLine) {
-        const range = changedLineRange(paintedLineIndex, currentLine, lineElements.length);
+        const lineCount = savedLyrics.length;
+        if (autoScroll !== AutoScroll.NoScroll && isWindowBehind(renderedWindow, currentLine, lineCount, WINDOW_LEAD_LINES)) {
+            buildWindow(windowAround(currentLine, lineCount, WINDOW_LINES_BEFORE, WINDOW_LINES_AFTER));
+            // The rebuilt page holds the same text around the current line: jump to it, never scroll across.
+            autoScroll = AutoScroll.Instant;
+        }
+        const range = clippedRange(changedLineRange(paintedLineIndex, currentLine, lineCount), renderedWindow);
         paintedLineIndex = currentLine;
         if (!range) return;
         for (let lyricIndex = range.from; lyricIndex <= range.to; lyricIndex++) {
-            const lyric = lineElements[lyricIndex];
-            if (lyricIndex < currentLine) {
-                lyric.classList.remove('futureLyric');
-                lyric.classList.add('pastLyric');
-            } else if (lyricIndex === currentLine) {
-                setCurrentLyricClassOnLine(lyric);
-            } else {
-                lyric.classList.remove('pastLyric');
-                lyric.classList.add('futureLyric');
+            paintLine(lyricIndex, currentLine);
+        }
+    }
+
+    // The page's lines become exactly `lineWindow`'s, between the two edge markers that grow it on scroll.
+    function buildWindow(lineWindow) {
+        const itemsContainer = view.querySelector('.lyricsContainer');
+        windowEdgeObserver?.disconnect();
+        renderedWindow = lineWindow;
+        paintedLineIndex = undefined;
+        if (!itemsContainer) {
+            lineElements = [];
+            return;
+        }
+        itemsContainer.innerHTML = '<div class="lyricsWindowEdge" data-side="before"></div>'
+            + linesHtml(savedLyrics, lineWindow.from, lineWindow.to)
+            + '<div class="lyricsWindowEdge" data-side="after"></div>';
+        lineElements = [...itemsContainer.querySelectorAll('.lyricsLine')];
+        observeWindowEdges(itemsContainer);
+    }
+
+    function observeWindowEdges(itemsContainer) {
+        windowEdgeObserver = new IntersectionObserver(handleWindowEdgeIntersection, { rootMargin: WINDOW_EDGE_MARGIN });
+        itemsContainer.querySelectorAll('.lyricsWindowEdge').forEach(edge => windowEdgeObserver.observe(edge));
+    }
+
+    function handleWindowEdgeIntersection(entries) {
+        for (const entry of entries) {
+            if (entry.isIntersecting) extendWindow(entry.target);
+        }
+    }
+
+    // An edge marker came near the screen: add a chunk of lines on its side, keeping what is on screen where it is.
+    function extendWindow(edge) {
+        const side = edge.getAttribute('data-side');
+        const grown = extendedWindow(renderedWindow, side, WINDOW_EXTEND_LINES, savedLyrics.length);
+        if (grown.from === renderedWindow.from && grown.to === renderedWindow.to) return;
+
+        if (side === 'after') {
+            edge.insertAdjacentHTML('beforebegin', linesHtml(savedLyrics, renderedWindow.to + 1, grown.to));
+        } else {
+            const anchor = lineElements[0];
+            const anchorTop = anchor.getBoundingClientRect().top;
+            edge.insertAdjacentHTML('afterend', linesHtml(savedLyrics, grown.from, renderedWindow.from - 1));
+            // Lines added above push the page down unless the browser's scroll anchoring already held it.
+            const shift = anchor.getBoundingClientRect().top - anchorTop;
+            if (shift) scrollParentOf(anchor).scrollTop += shift;
+        }
+        const addedFrom = side === 'after' ? renderedWindow.to + 1 : grown.from;
+        const addedTo = side === 'after' ? grown.to : renderedWindow.from - 1;
+        renderedWindow = grown;
+        lineElements = [...view.querySelectorAll('.lyricsContainer .lyricsLine')];
+        if (isDynamicLyric && paintedLineIndex !== undefined) {
+            for (let lyricIndex = addedFrom; lyricIndex <= addedTo; lyricIndex++) {
+                paintLine(lyricIndex, paintedLineIndex);
             }
         }
+        // Observing again reports the marker's place now: still near the screen grows the window once more.
+        windowEdgeObserver.unobserve(edge);
+        windowEdgeObserver.observe(edge);
     }
 
     function renderNoLyricMessage() {
@@ -92,17 +192,11 @@ export default function (view) {
     }
 
     function renderLyrics(lyrics) {
-        const itemsContainer = view.querySelector('.lyricsContainer');
-        if (itemsContainer) {
-            const html = lyrics.reduce(lyricHtmlReducer, '');
-            itemsContainer.innerHTML = html;
-        }
-
-        lineElements = itemsContainer ? [...itemsContainer.querySelectorAll('.lyricsLine')] : [];
-        paintedLineIndex = undefined;
+        const currentLine = isDynamicLyric ? lyricIndexAt(getCurrentPlayTime(), lyrics) : -1;
+        buildWindow(windowAround(currentLine, lyrics.length, WINDOW_LINES_BEFORE, WINDOW_LINES_AFTER));
 
         if (isDynamicLyric) {
-            updateLyricLines(lyricIndexAt(getCurrentPlayTime(), lyrics));
+            updateLyricLines(currentLine);
         }
     }
 
@@ -204,6 +298,8 @@ export default function (view) {
         savedLyrics = null;
         currentItem = null;
         isDynamicLyric = false;
+        windowEdgeObserver?.disconnect();
+        renderedWindow = null;
         lineElements = [];
         paintedLineIndex = undefined;
 
@@ -258,6 +354,7 @@ export default function (view) {
         document.removeEventListener('wheel', onWheelOrTouchMove);
         document.removeEventListener('touchmove', onWheelOrTouchMove);
         document.removeEventListener('keydown', onKeyDown);
+        windowEdgeObserver?.disconnect();
         releaseCurrentPlayer();
     });
 }
