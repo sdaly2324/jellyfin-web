@@ -22,6 +22,8 @@ export default class PhotoPlayer {
                         showTitle: false,
                         cover: false,
                         items: options.items,
+                        // A shuffled library's photos after the first batch (playbackmanager, fetchShuffledPhotos).
+                        latePhotos: options.latePhotos,
                         startIndex: index,
                         interval: 11000,
                         interactive: true,

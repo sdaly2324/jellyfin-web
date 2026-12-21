@@ -9,6 +9,7 @@ import { AppFeature } from 'constants/appFeature';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { randomInt } from 'utils/number';
 
+import { appendLatePhotos } from './slideshowLatePhotos';
 import { stretchLimit } from './slideshowStretch';
 import { parseSlideshowTransition, swiperTransitionOptions } from './slideshowTransition';
 
@@ -406,6 +407,9 @@ export default function (options) {
             }
 
             if (swiperInstance.autoplay?.running) onAutoplayStart();
+
+            // A shuffled library opens on a first batch; the rest joins the end here when it comes (null once closed).
+            appendLatePhotos(currentOptions.latePhotos, () => swiperInstance);
         });
     }
 

@@ -38,6 +38,7 @@ import { bindSkipSegment } from './skipsegment.ts';
 import { PLAYBACK_ITEM_FIELDS, playbackRefetchIds } from './playbackRefetch.ts';
 import { playbackInfoSubtitleOptions } from './playbackInfoSubtitleOptions.ts';
 import { isAudioBookPlaceholder } from './audioBookPlaceholder.ts';
+import { fetchShuffledPhotos } from './photoShuffleFastStart.ts';
 import * as bitrateTest from 'utils/bitrateTest';
 
 const UNLIMITED_ITEMS = -1;
@@ -1973,15 +1974,25 @@ export class PlaybackManager {
                     return Promise.resolve(result);
                 });
             } else if (firstItem.IsFolder && firstItem.CollectionType === 'homevideos') {
-                return getItemsForPlayback(serverId, mergePlaybackQueries({
+                const fetchPhotos = (limit) => getItemsForPlayback(serverId, mergePlaybackQueries({
                     ParentId: firstItem.Id,
                     Filters: 'IsNotFolder',
                     Recursive: true,
                     SortBy: options.shuffle ? 'Random' : 'SortName',
                     // Only include Photos because we do not handle mixed queues currently
                     MediaTypes: 'Photo',
-                    Limit: UNLIMITED_ITEMS
+                    Limit: limit === 'all' ? UNLIMITED_ITEMS : limit
                 }, queryOptions));
+
+                if (options.shuffle) {
+                    // Opens the slideshow on a first batch; the photo player adds the rest when it comes.
+                    return fetchShuffledPhotos(fetchPhotos).then(function ({ firstBatch, rest }) {
+                        options.latePhotos = rest;
+                        return { Items: firstBatch };
+                    });
+                }
+
+                return fetchPhotos('all');
             } else if (firstItem.IsFolder && firstItem.CollectionType === 'musicvideos') {
                 return getItemsForPlayback(serverId, mergePlaybackQueries({
                     ParentId: firstItem.Id,
