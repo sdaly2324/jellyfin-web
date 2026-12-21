@@ -522,6 +522,9 @@ export function setContentType(parent, contentType) {
     } else {
         parent.querySelector('.chkEnablePhotosContainer').classList.add('hide');
     }
+    // Shown with "Display the photos": the option is about the library's photos.
+    parent.querySelector('.chkEnablePhotoBlurHashContainer').classList.toggle('hide',
+        contentType !== 'homevideos' && contentType !== 'photos');
 
     const hasChapterOptions = !contentType /* Mixed */ || CHAPTER_CONTENT_TYPES.includes(contentType);
     parent.querySelector('.trickplaySettingsSection').classList.toggle('hide', !hasChapterOptions);
@@ -705,6 +708,7 @@ export function getLibraryOptions(parent) {
         Enabled: parent.querySelector('.chkEnabled').checked,
         EnableArchiveMediaFiles: false,
         EnablePhotos: parent.querySelector('.chkEnablePhotos').checked,
+        EnablePhotoBlurHash: parent.querySelector('.chkEnablePhotoBlurHash').checked,
         EnableRealtimeMonitor: parent.querySelector('.chkEnableRealtimeMonitor').checked,
         EnableLUFSScan: parent.querySelector('.chkEnableLUFSScan').checked,
         ExtractTrickplayImagesDuringLibraryScan: parent.querySelector('.chkExtractTrickplayDuringLibraryScan').checked,
@@ -779,6 +783,8 @@ export function setLibraryOptions(parent, options) {
     parent.querySelector('#txtSeasonZeroName').value = options.SeasonZeroDisplayName || 'Specials';
     parent.querySelector('.chkEnabled').checked = options.Enabled;
     parent.querySelector('.chkEnablePhotos').checked = options.EnablePhotos;
+    // A server without the option (older build) sends nothing: show its behavior, blurhashes made.
+    parent.querySelector('.chkEnablePhotoBlurHash').checked = options.EnablePhotoBlurHash ?? true;
     parent.querySelector('.chkEnableRealtimeMonitor').checked = options.EnableRealtimeMonitor;
     parent.querySelector('.chkEnableLUFSScan').checked = options.EnableLUFSScan;
     parent.querySelector('.chkExtractTrickplayDuringLibraryScan').checked = options.ExtractTrickplayImagesDuringLibraryScan;

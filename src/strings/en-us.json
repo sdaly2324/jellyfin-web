@@ -318,6 +318,8 @@
     "EnableLibraryHelp": "Disabling the library will hide it from all user views.",
     "EnableNextVideoInfoOverlay": "Show next video info during playback",
     "EnableNextVideoInfoOverlayHelp": "At the end of a video, display info about the next video coming up in the current playlist.",
+    "EnablePhotoBlurHash": "Make blur placeholders for photos",
+    "EnablePhotoBlurHashHelp": "Each photo is decoded during scans to make the blurred preview shown while it loads: most of a photo scan's time. Turn off for a big photo library; photos then show a plain background until they load. Turning it back on makes the missing ones on the next scan.",
     "EnablePhotos": "Display the photos",
     "EnablePhotosHelp": "Images will be detected and displayed alongside other media files.",
     "EnableCardLayout": "Display visual CardBox",
