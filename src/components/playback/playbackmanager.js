@@ -39,6 +39,7 @@ import { PLAYBACK_ITEM_FIELDS, playbackRefetchIds } from './playbackRefetch.ts';
 import { playbackInfoSubtitleOptions } from './playbackInfoSubtitleOptions.ts';
 import { isAudioBookPlaceholder } from './audioBookPlaceholder.ts';
 import { fetchShuffledPhotos } from './photoShuffleFastStart.ts';
+import { isInPhotoLibrary, isPhotoLibraryType } from './photoLibraryFolder.ts';
 import * as bitrateTest from 'utils/bitrateTest';
 
 const UNLIMITED_ITEMS = -1;
@@ -1899,6 +1900,10 @@ export class PlaybackManager {
                         MediaTypes: MediaType.Audio
                     }, queryOptions));
                 case BaseItemKind.PhotoAlbum:
+                    if (options.shuffle) {
+                        // A shuffle takes in the album's subfolders too, like a shuffle of the whole library.
+                        return getPhotoFolderPromise(firstItem, serverId, options, queryOptions);
+                    }
                     return getItemsForPlayback(serverId, mergePlaybackQueries({
                         ParentId: firstItem.Id,
                         // Setting this to true may cause some incorrect sorting
@@ -1973,26 +1978,8 @@ export class PlaybackManager {
 
                     return Promise.resolve(result);
                 });
-            } else if (firstItem.IsFolder && firstItem.CollectionType === 'homevideos') {
-                const fetchPhotos = (limit) => getItemsForPlayback(serverId, mergePlaybackQueries({
-                    ParentId: firstItem.Id,
-                    Filters: 'IsNotFolder',
-                    Recursive: true,
-                    SortBy: options.shuffle ? 'Random' : 'SortName',
-                    // Only include Photos because we do not handle mixed queues currently
-                    MediaTypes: 'Photo',
-                    Limit: limit === 'all' ? UNLIMITED_ITEMS : limit
-                }, queryOptions));
-
-                if (options.shuffle) {
-                    // Opens the slideshow on a first batch; the photo player adds the rest when it comes.
-                    return fetchShuffledPhotos(fetchPhotos).then(function ({ firstBatch, rest }) {
-                        options.latePhotos = rest;
-                        return { Items: firstBatch };
-                    });
-                }
-
-                return fetchPhotos('all');
+            } else if (firstItem.IsFolder && isPhotoLibraryType(firstItem.CollectionType)) {
+                return getPhotoFolderPromise(firstItem, serverId, options, queryOptions);
             } else if (firstItem.IsFolder && firstItem.CollectionType === 'musicvideos') {
                 return getItemsForPlayback(serverId, mergePlaybackQueries({
                     ParentId: firstItem.Id,
@@ -2002,29 +1989,77 @@ export class PlaybackManager {
                     MediaTypes: 'Video',
                     Limit: UNLIMITED_ITEMS
                 }, queryOptions));
+            } else if (firstItem.IsFolder && firstItem.Type === BaseItemKind.Folder) {
+                // A photo library's folder with only subfolders of photos is a plain Folder, not a PhotoAlbum
+                // (see photoLibraryFolder.ts): only its library tells it apart from a music or video folder.
+                return isFolderInPhotoLibrary(firstItem).then(function (inPhotoLibrary) {
+                    return inPhotoLibrary ?
+                        getPhotoFolderPromise(firstItem, serverId, options, queryOptions) :
+                        getMediaFolderPromise(firstItem, serverId, options, queryOptions);
+                });
             } else if (firstItem.IsFolder) {
-                let sortBy = null;
-                if (options.shuffle) {
-                    sortBy = 'Random';
-                } else if (firstItem.Type !== 'BoxSet') {
-                    if (firstItem.CollectionType === 'music' || firstItem.MediaType === 'Audio') {
-                        sortBy = 'Album,ParentIndexNumber,IndexNumber,SortName';
-                    } else {
-                        sortBy = 'SortName';
-                    }
-                }
-
-                return getItemsForPlayback(serverId, mergePlaybackQueries({
-                    ParentId: firstItem.Id,
-                    Filters: 'IsNotFolder',
-                    Recursive: true,
-                    // These are pre-sorted
-                    SortBy: sortBy,
-                    MediaTypes: 'Audio,Video'
-                }, queryOptions));
+                return getMediaFolderPromise(firstItem, serverId, options, queryOptions);
             }
 
             return null;
+        }
+
+        /** The photos in a photo library or any folder of one, its subfolders' included. */
+        function getPhotoFolderPromise(firstItem, serverId, options, queryOptions) {
+            const fetchPhotos = (limit) => getItemsForPlayback(serverId, mergePlaybackQueries({
+                ParentId: firstItem.Id,
+                Filters: 'IsNotFolder',
+                Recursive: true,
+                SortBy: options.shuffle ? 'Random' : 'SortName',
+                // Only include Photos because we do not handle mixed queues currently
+                MediaTypes: 'Photo',
+                Limit: limit === 'all' ? UNLIMITED_ITEMS : limit
+            }, queryOptions));
+
+            if (options.shuffle) {
+                // Opens the slideshow on a first batch; the photo player adds the rest when it comes.
+                return fetchShuffledPhotos(fetchPhotos).then(function ({ firstBatch, rest }) {
+                    options.latePhotos = rest;
+                    return { Items: firstBatch };
+                });
+            }
+
+            return fetchPhotos('all');
+        }
+
+        /** The audio and video in a folder, its subfolders' included. */
+        function getMediaFolderPromise(firstItem, serverId, options, queryOptions) {
+            let sortBy = null;
+            if (options.shuffle) {
+                sortBy = 'Random';
+            } else if (firstItem.Type !== 'BoxSet') {
+                if (firstItem.CollectionType === 'music' || firstItem.MediaType === 'Audio') {
+                    sortBy = 'Album,ParentIndexNumber,IndexNumber,SortName';
+                } else {
+                    sortBy = 'SortName';
+                }
+            }
+
+            return getItemsForPlayback(serverId, mergePlaybackQueries({
+                ParentId: firstItem.Id,
+                Filters: 'IsNotFolder',
+                Recursive: true,
+                // These are pre-sorted
+                SortBy: sortBy,
+                MediaTypes: 'Audio,Video'
+            }, queryOptions));
+        }
+
+        /** Whether a folder lies in a photo library; false when its library cannot be looked up. */
+        function isFolderInPhotoLibrary(folder) {
+            const apiClient = ServerConnections.getApiClient(folder.ServerId);
+            return apiClient.getAncestorItems(folder.Id, apiClient.getCurrentUserId())
+                .then(isInPhotoLibrary)
+                .catch(function (error) {
+                    // Plays the folder's audio and video, as before photo folders were told apart.
+                    console.warn('[playbackmanager] could not look up the library of folder', folder.Id, error);
+                    return false;
+                });
         }
 
         async function getSeriesOrSeasonPlaybackPromise(firstItem, options, items) {
