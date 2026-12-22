@@ -1,5 +1,30 @@
-import { describe, expect, it } from 'vitest';
-import { isInPhotoLibrary, isPhotoLibraryType } from './photoLibraryFolder';
+import { describe, expect, it, vi } from 'vitest';
+import { isInPhotoLibrary, isPhotoLibraryType, photosOrElseMedia } from './photoLibraryFolder';
+
+describe('photosOrElseMedia', () => {
+    const answer = (ids: string[]) => Promise.resolve({ Items: ids.map(Id => ({ Id })) });
+
+    it('plays the photos when the folder holds any, never asking for its media', async () => {
+        const fetchMedia = vi.fn(() => answer(['v1']));
+
+        const result = await photosOrElseMedia(answer(['p1', 'p2']), fetchMedia);
+
+        expect(result.Items).toEqual([{ Id: 'p1' }, { Id: 'p2' }]);
+        expect(fetchMedia).not.toHaveBeenCalled();
+    });
+
+    it('plays the folder\'s videos when it holds no photos, only videos', async () => {
+        const result = await photosOrElseMedia(answer([]), () => answer(['v1', 'v2']));
+
+        expect(result.Items).toEqual([{ Id: 'v1' }, { Id: 'v2' }]);
+    });
+
+    it('treats a missing item list as no photos', async () => {
+        const result = await photosOrElseMedia(Promise.resolve({ Items: null }), () => answer(['v1']));
+
+        expect(result.Items).toEqual([{ Id: 'v1' }]);
+    });
+});
 
 const library = (collectionType?: string) => ({ Type: 'CollectionFolder', CollectionType: collectionType });
 const folder = { Type: 'Folder' };

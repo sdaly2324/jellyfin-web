@@ -39,7 +39,7 @@ import { PLAYBACK_ITEM_FIELDS, playbackRefetchIds } from './playbackRefetch.ts';
 import { playbackInfoSubtitleOptions } from './playbackInfoSubtitleOptions.ts';
 import { isAudioBookPlaceholder } from './audioBookPlaceholder.ts';
 import { fetchShuffledPhotos } from './photoShuffleFastStart.ts';
-import { isInPhotoLibrary, isPhotoLibraryType } from './photoLibraryFolder.ts';
+import { isInPhotoLibrary, isPhotoLibraryType, photosOrElseMedia } from './photoLibraryFolder.ts';
 import * as bitrateTest from 'utils/bitrateTest';
 
 const UNLIMITED_ITEMS = -1;
@@ -2004,7 +2004,10 @@ export class PlaybackManager {
             return null;
         }
 
-        /** The photos in a photo library or any folder of one, its subfolders' included. */
+        /**
+         * The photos in a photo library or any folder of one, its subfolders' included; its audio and video instead
+         * when it holds no photos at all.
+         */
         function getPhotoFolderPromise(firstItem, serverId, options, queryOptions) {
             const fetchPhotos = (limit) => getItemsForPlayback(serverId, mergePlaybackQueries({
                 ParentId: firstItem.Id,
@@ -2016,15 +2019,18 @@ export class PlaybackManager {
                 Limit: limit === 'all' ? UNLIMITED_ITEMS : limit
             }, queryOptions));
 
+            const fetchMedia = () => getMediaFolderPromise(firstItem, serverId, options, queryOptions);
+
             if (options.shuffle) {
                 // Opens the slideshow on a first batch; the photo player adds the rest when it comes.
-                return fetchShuffledPhotos(fetchPhotos).then(function ({ firstBatch, rest }) {
-                    options.latePhotos = rest;
+                const photos = fetchShuffledPhotos(fetchPhotos).then(function ({ firstBatch, rest }) {
+                    if (firstBatch.length) options.latePhotos = rest;
                     return { Items: firstBatch };
                 });
+                return photosOrElseMedia(photos, fetchMedia);
             }
 
-            return fetchPhotos('all');
+            return photosOrElseMedia(fetchPhotos('all'), fetchMedia);
         }
 
         /** The audio and video in a folder, its subfolders' included. */
