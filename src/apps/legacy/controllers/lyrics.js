@@ -2,9 +2,11 @@ import { getLyricApi } from '@jellyfin/sdk/lib/utils/api/lyric-api';
 import escapeHtml from 'escape-html';
 
 import { AutoScroll } from 'apps/legacy/features/lyrics/constants/autoScroll';
+import { canResumeFollowing } from 'apps/legacy/features/lyrics/utils/canResumeFollowing';
 import { changedLineRange, lyricIndexAt } from 'apps/legacy/features/lyrics/utils/lyricLines';
 import { clippedRange, extendedWindow, isWindowBehind, windowAround } from 'apps/legacy/features/lyrics/utils/lyricWindow';
 import autoFocuser from 'components/autoFocuser';
+import { clearBackdrop, setBackdrops } from 'components/backdrop/backdrop';
 import { appRouter } from 'components/router/appRouter';
 import layoutManager from 'components/layoutManager';
 import { playbackManager } from 'components/playback/playbackmanager';
@@ -14,8 +16,10 @@ import globalize from 'lib/globalize';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import keyboardNavigation from 'scripts/keyboardNavigation';
 import LibraryMenu from 'scripts/libraryMenu';
+import { enableBackdrops } from 'scripts/settings/userSettings';
 import Events from 'utils/events';
 
+import 'elements/emby-button/emby-button';
 import 'styles/lyrics.scss';
 
 let currentPlayer;
@@ -43,14 +47,16 @@ let lineElements = [];
 let paintedLineIndex;
 let windowEdgeObserver = null;
 
+/**
+ * A line does nothing when clicked: accidental clicks used to jump the audio. On TV it is still a button, because
+ * moving the focus from line to line is how the remote scrolls the page.
+ */
 function lyricHtml(lyric, index) {
     const elem = layoutManager.tv ? 'button' : 'div';
-    const classes = [];
-    if (isDynamicLyric) classes.push('dynamicLyric');
+    const classes = ['lyricsLine'];
     if (layoutManager.tv) classes.push('listItem', 'show-focus');
-    const lyricTime = typeof lyric.Start !== 'undefined' ? `data-lyrictime="${lyric.Start}"` : '';
 
-    return `<${elem} class="lyricsLine ${classes.join(' ')}" id="lyricPosition${index}" ${lyricTime}>
+    return `<${elem} class="${classes.join(' ')}" id="lyricPosition${index}">
     ${escapeHtml(lyric.Text)}
 </${elem}>`;
 }
@@ -80,16 +86,53 @@ function getCurrentPlayTime() {
     return currentTime * 10000;
 }
 
+/**
+ * The playing item's backdrop, or none. Cleared here because setBackdrops leaves the previous page's picture up when
+ * the Backdrops setting is off, and a details page shows one even then.
+ */
+function showItemBackdrop(item) {
+    if (enableBackdrops()) {
+        setBackdrops([item]);
+    } else {
+        clearBackdrop();
+    }
+}
+
 export default function (view) {
+    const backToLineButton = view.querySelector('.btnBackToLine');
+
+    function updateBackToLineButton() {
+        backToLineButton.classList.toggle('hide', !canResumeFollowing(autoScroll, isDynamicLyric));
+    }
+
+    function stopFollowing() {
+        autoScroll = AutoScroll.NoScroll;
+        updateBackToLineButton();
+    }
+
+    // Show the current line and follow playback again. Never seeks, and never starts a paused player.
+    function resumeFollowing() {
+        autoScroll = AutoScroll.Smooth;
+        updateBackToLineButton();
+        const currentLine = lyricIndexAt(getCurrentPlayTime(), savedLyrics);
+        // Paint every line again, so the current one scrolls into view even when it hasn't changed.
+        paintedLineIndex = undefined;
+        updateLyricLines(currentLine);
+        // Before the first line starts there is no current line: show the first one.
+        if (currentLine < 0) scrollToLine(lineElements[0]);
+    }
+
+    function scrollToLine(line) {
+        // instant scroll is used when the view is first loaded
+        scrollManager.scrollToElement(line, autoScroll === AutoScroll.Smooth);
+        focusManager.focus(line);
+        autoScroll = AutoScroll.Smooth;
+    }
+
     function setCurrentLyricClassOnLine(lyric) {
         lyric.classList.remove('pastLyric');
         lyric.classList.remove('futureLyric');
-        if (autoScroll !== AutoScroll.NoScroll) {
-            // instant scroll is used when the view is first loaded
-            scrollManager.scrollToElement(lyric, autoScroll === AutoScroll.Smooth);
-            focusManager.focus(lyric);
-            autoScroll = AutoScroll.Smooth;
-        }
+        if (autoScroll !== AutoScroll.NoScroll) scrollToLine(lyric);
     }
 
     // Lines before the current one are past, after it future.
@@ -200,19 +243,13 @@ export default function (view) {
         }
     }
 
-    // One listener for every line: a click on a timed line seeks to its start.
-    function handleLyricsContainerClick(e) {
-        if (!isDynamicLyric) return;
-        const line = e.target.closest('.lyricsLine');
-        if (line) onLyricClick(line.getAttribute('data-lyrictime'));
-    }
-
     function updateLyrics(lyrics) {
         savedLyrics = lyrics;
 
         isDynamicLyric = Object.prototype.hasOwnProperty.call(lyrics[0], 'Start');
 
         renderLyrics(savedLyrics);
+        updateBackToLineButton();
 
         autoFocuser.autoFocus(view);
     }
@@ -262,14 +299,6 @@ export default function (view) {
         }
     }
 
-    function onLyricClick(lyricTime) {
-        autoScroll = AutoScroll.Smooth;
-        playbackManager.seek(lyricTime);
-        if (playbackManager.paused()) {
-            playbackManager.playPause(currentPlayer);
-        }
-    }
-
     function onTimeUpdate() {
         if (isDynamicLyric) {
             updateLyricLines(lyricIndexAt(getCurrentPlayTime(), savedLyrics));
@@ -302,6 +331,7 @@ export default function (view) {
         renderedWindow = null;
         lineElements = [];
         paintedLineIndex = undefined;
+        updateBackToLineButton();
 
         LibraryMenu.setTitle(globalize.translate('Lyrics'));
 
@@ -312,6 +342,7 @@ export default function (view) {
 
             const state = playbackManager.getPlayerState(player);
             currentItem = state.NowPlayingItem;
+            showItemBackdrop(currentItem);
 
             const serverId = state.NowPlayingItem.ServerId;
             const itemId = state.NowPlayingItem.Id;
@@ -324,17 +355,23 @@ export default function (view) {
     }
 
     function onWheelOrTouchMove() {
-        autoScroll = AutoScroll.NoScroll;
+        stopFollowing();
     }
 
     function onKeyDown(e) {
         const key = keyboardNavigation.getKeyName(e);
         if (key === 'ArrowUp' || key === 'ArrowDown') {
-            autoScroll = AutoScroll.NoScroll;
+            stopFollowing();
+        } else if (key === 'ArrowRight' && layoutManager.tv && canResumeFollowing(autoScroll, isDynamicLyric)
+            && document.activeElement?.classList.contains('lyricsLine')) {
+            // The remote's Right goes from any line to the button. Left to itself, focus navigation picks what is
+            // nearest, and a line as wide as the page leaves nothing to its right.
+            focusManager.focus(backToLineButton);
+            e.preventDefault();
         }
     }
 
-    view.querySelector('.lyricsContainer').addEventListener('click', handleLyricsContainerClick);
+    backToLineButton.addEventListener('click', resumeFollowing);
 
     view.addEventListener('viewshow', function () {
         Events.on(playbackManager, 'playerchange', onPlayerChange);

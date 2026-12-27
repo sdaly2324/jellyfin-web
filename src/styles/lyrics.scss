@@ -37,6 +37,30 @@
     opacity: 0.7;
 }
 
-.dynamicLyric {
-    cursor: pointer;
+// Centering is only for the lyrics page: the item details page has a .lyricsContainer too, and this stylesheet stays
+// loaded there.
+.lyricPage .lyricsContainer {
+    align-items: center;
+}
+
+.lyricPage .lyricsLine {
+    text-align: center;
+}
+
+// TV lines are list items, which are flex rows with left-aligned text and uneven padding. All the same width, so the
+// remote's left and right don't hop to a longer line.
+.lyricPage .lyricsLine.listItem {
+    justify-content: center;
+    width: 100%;
+    padding: 0.25em 0.5em;
+    text-align: center;
+    cursor: default;
+}
+
+// Shown once a scroll stops the page from following playback; clear of the bottom bar.
+.lyricPage .btnBackToLine {
+    position: fixed;
+    right: 1.5em;
+    bottom: calc(5.5em + env(safe-area-inset-bottom, 0px));
+    z-index: 1;
 }
