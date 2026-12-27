@@ -6,6 +6,7 @@ import { canResumeFollowing } from 'apps/legacy/features/lyrics/utils/canResumeF
 import { isDragClick } from 'apps/legacy/features/lyrics/utils/isDragClick';
 import { changedLineRange, lyricIndexAt } from 'apps/legacy/features/lyrics/utils/lyricLines';
 import { clippedRange, extendedWindow, isWindowBehind, windowAround } from 'apps/legacy/features/lyrics/utils/lyricWindow';
+import { pathAfterPlayback } from 'apps/legacy/features/lyrics/utils/pathAfterPlayback';
 import autoFocuser from 'components/autoFocuser';
 import { clearBackdrop, setBackdrops } from 'components/backdrop/backdrop';
 import { appRouter } from 'components/router/appRouter';
@@ -18,6 +19,7 @@ import { ServerConnections } from 'lib/jellyfin-apiclient';
 import keyboardNavigation from 'scripts/keyboardNavigation';
 import LibraryMenu from 'scripts/libraryMenu';
 import { enableBackdrops } from 'scripts/settings/userSettings';
+import { history } from 'RootAppRouter';
 import Events from 'utils/events';
 
 import 'elements/emby-button/emby-button';
@@ -316,8 +318,18 @@ export default function (view) {
     }
 
     function onPlaybackStop(_, state) {
-        // TODO: switch to appRouter.back(), with fix to navigation to /#/queue. Which is broken when it has nothing playing
-        if (!state.NextMediaType) {
+        if (!state.NextMediaType) leaveFinishedLyrics(state.NowPlayingItem);
+    }
+
+    /**
+     * Nothing plays next: show the album (or the book) that just ended. It replaces the lyrics page in the history,
+     * because Back to a lyrics page with nothing playing goes home.
+     */
+    function leaveFinishedLyrics(playedItem) {
+        const path = pathAfterPlayback(playedItem);
+        if (path) {
+            history.replace(path);
+        } else {
             appRouter.goHome();
         }
     }
