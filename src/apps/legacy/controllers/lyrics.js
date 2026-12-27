@@ -3,6 +3,7 @@ import escapeHtml from 'escape-html';
 
 import { AutoScroll } from 'apps/legacy/features/lyrics/constants/autoScroll';
 import { canResumeFollowing } from 'apps/legacy/features/lyrics/utils/canResumeFollowing';
+import { isDragClick } from 'apps/legacy/features/lyrics/utils/isDragClick';
 import { changedLineRange, lyricIndexAt } from 'apps/legacy/features/lyrics/utils/lyricLines';
 import { clippedRange, extendedWindow, isWindowBehind, windowAround } from 'apps/legacy/features/lyrics/utils/lyricWindow';
 import autoFocuser from 'components/autoFocuser';
@@ -48,8 +49,8 @@ let paintedLineIndex;
 let windowEdgeObserver = null;
 
 /**
- * A line does nothing when clicked: accidental clicks used to jump the audio. On TV it is still a button, because
- * moving the focus from line to line is how the remote scrolls the page.
+ * A click on a line plays or pauses (handleLyricsClick) and never seeks: accidental clicks used to jump the audio. On
+ * TV it is a button, because moving the focus from line to line is how the remote scrolls the page.
  */
 function lyricHtml(lyric, index) {
     const elem = layoutManager.tv ? 'button' : 'div';
@@ -100,6 +101,9 @@ function showItemBackdrop(item) {
 
 export default function (view) {
     const backToLineButton = view.querySelector('.btnBackToLine');
+    const lyricsContainer = view.querySelector('.lyricsContainer');
+    // Where the pointer last went down in the lyrics.
+    let pressPoint = null;
 
     function updateBackToLineButton() {
         backToLineButton.classList.toggle('hide', !canResumeFollowing(autoScroll, isDynamicLyric));
@@ -358,10 +362,23 @@ export default function (view) {
         stopFollowing();
     }
 
+    function handleLyricsPointerDown(e) {
+        pressPoint = { clientX: e.clientX, clientY: e.clientY };
+    }
+
+    // A click (OK on the TV remote) anywhere in the lyrics plays or pauses, for songs and audiobooks alike. Handled on
+    // the container, not per line: playback can rebuild the lines between a press and its release.
+    function handleLyricsClick(e) {
+        if (!isDragClick(pressPoint, e)) playbackManager.playPause(currentPlayer);
+    }
+
     function onKeyDown(e) {
         const key = keyboardNavigation.getKeyName(e);
         if (key === 'ArrowUp' || key === 'ArrowDown') {
             stopFollowing();
+        } else if (key === 'Enter' && e.repeat && document.activeElement?.classList.contains('lyricsLine')) {
+            // OK held down on the remote clicks over and over: only the first one plays or pauses.
+            e.preventDefault();
         } else if (key === 'ArrowRight' && layoutManager.tv && canResumeFollowing(autoScroll, isDynamicLyric)
             && document.activeElement?.classList.contains('lyricsLine')) {
             // The remote's Right goes from any line to the button. Left to itself, focus navigation picks what is
@@ -372,6 +389,8 @@ export default function (view) {
     }
 
     backToLineButton.addEventListener('click', resumeFollowing);
+    lyricsContainer.addEventListener('pointerdown', handleLyricsPointerDown);
+    lyricsContainer.addEventListener('click', handleLyricsClick);
 
     view.addEventListener('viewshow', function () {
         Events.on(playbackManager, 'playerchange', onPlayerChange);
