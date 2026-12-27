@@ -7,6 +7,7 @@ import { isDragClick } from 'apps/legacy/features/lyrics/utils/isDragClick';
 import { changedLineRange, lyricIndexAt } from 'apps/legacy/features/lyrics/utils/lyricLines';
 import { clippedRange, extendedWindow, isWindowBehind, windowAround } from 'apps/legacy/features/lyrics/utils/lyricWindow';
 import { pathAfterPlayback } from 'apps/legacy/features/lyrics/utils/pathAfterPlayback';
+import { stepsBackTo } from 'apps/legacy/features/lyrics/utils/stepsBackTo';
 import autoFocuser from 'components/autoFocuser';
 import { clearBackdrop, setBackdrops } from 'components/backdrop/backdrop';
 import { appRouter } from 'components/router/appRouter';
@@ -87,6 +88,16 @@ function getCurrentPlayTime() {
     if (currentTime === undefined) currentTime = 0;
     //convert to ticks
     return currentTime * 10000;
+}
+
+/** The app's paths behind the current page, nearest first. Empty in a browser without the Navigation API. */
+function pathsBehind() {
+    const { navigation } = window;
+    if (!navigation?.currentEntry) return [];
+    return navigation.entries()
+        .slice(0, navigation.currentEntry.index)
+        .reverse()
+        .map(entry => (entry.url ? new URL(entry.url).hash.slice(1) : ''));
 }
 
 /**
@@ -322,15 +333,22 @@ export default function (view) {
     }
 
     /**
-     * Nothing plays next: show the album (or the book) that just ended. It replaces the lyrics page in the history,
-     * because Back to a lyrics page with nothing playing goes home.
+     * Nothing plays next: show the album (or the book) that just ended. Back to its page when the lyrics were opened
+     * from it, so that it isn't in the history twice. Otherwise it replaces the lyrics page, because Back to a lyrics
+     * page with nothing playing goes home.
      */
     function leaveFinishedLyrics(playedItem) {
         const path = pathAfterPlayback(playedItem);
-        if (path) {
-            history.replace(path);
-        } else {
+        if (!path) {
             appRouter.goHome();
+            return;
+        }
+
+        const steps = stepsBackTo(path, pathsBehind());
+        if (steps) {
+            history.go(-steps);
+        } else {
+            history.replace(path);
         }
     }
 
