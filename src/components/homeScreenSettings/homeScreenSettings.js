@@ -220,6 +220,10 @@ function getLandingScreenOptions(type) {
             {
                 name: globalize.translate('Playlists'),
                 value: LibraryTab.Playlists
+            },
+            {
+                name: globalize.translate('Genres'),
+                value: LibraryTab.Genres
             }
         );
     } else if (type === 'mixed') {

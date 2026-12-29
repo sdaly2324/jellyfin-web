@@ -22,6 +22,7 @@ import datetime from 'scripts/datetime';
 
 import { type JellyfinApiContext, useApi } from './useApi';
 import { getAlphaPickerQuery, getFieldsQuery, getFiltersQuery, getLimitQuery } from 'utils/items';
+import { isGenreFilterForMusicVideos } from 'utils/musicVideoGenres';
 import { getProgramSections, getSuggestionSections } from 'utils/sections';
 
 import type { LibraryViewSettings, ParentId } from 'types/library';
@@ -297,7 +298,7 @@ const fetchGetItemsViewByType = async (
                 response = await getLibraryApi(api).getItems(
                     {
                         userId: user.Id,
-                        recursive: false,
+                        recursive: isGenreFilterForMusicVideos(itemType, libraryViewSettings.Filters?.Genres),
                         imageTypeLimit: 1,
                         parentId: parentId ?? undefined,
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],

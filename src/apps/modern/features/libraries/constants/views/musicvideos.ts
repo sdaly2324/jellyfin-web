@@ -42,11 +42,18 @@ const playlistsTabContent: LibraryTabContent = {
     itemType: [BaseItemKind.Playlist]
 };
 
+const genresTabContent: LibraryTabContent = {
+    viewType: LibraryTab.Genres,
+    collectionType: CollectionType.Musicvideos,
+    itemType: [BaseItemKind.MusicVideo]
+};
+
 const musicVideosViews: Record<number, LibraryTabContent> = {
     0: foldersTabContent,
     1: suggestionsTabContent,
     2: musicVideosTabContent,
-    3: playlistsTabContent
+    3: playlistsTabContent,
+    4: genresTabContent
 };
 
 export default musicVideosViews;

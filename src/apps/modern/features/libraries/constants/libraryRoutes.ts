@@ -293,6 +293,11 @@ export const LibraryRoutes: LibraryRoute[] = [
                 index: 3,
                 label: 'Playlists',
                 view: LibraryTab.Playlists
+            },
+            {
+                index: 4,
+                label: 'Genres',
+                view: LibraryTab.Genres
             }
         ]
     },

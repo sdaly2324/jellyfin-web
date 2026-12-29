@@ -5,6 +5,7 @@ import globalize from '../../lib/globalize';
 import itemHelper from '../itemHelper';
 import loading from '../loading/loading';
 import alert from '../alert';
+import { getMusicGenreUrl } from './musicGenreUrl';
 
 import layoutManager from 'components/layoutManager';
 import { getItemQuery } from 'hooks/useItem';
@@ -374,13 +375,7 @@ class AppRouter {
         }
 
         if (item.Type === 'MusicGenre') {
-            url = '#/list?musicGenreId=' + item.Id + '&serverId=' + serverId;
-
-            if (options.parentId) {
-                url += '&parentId=' + options.parentId;
-            }
-
-            return url;
+            return getMusicGenreUrl({ genreId: item.Id, serverId, parentId: options.parentId, context });
         }
 
         if (item.Type === 'Studio') {

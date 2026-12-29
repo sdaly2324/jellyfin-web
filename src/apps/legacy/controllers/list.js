@@ -12,9 +12,11 @@ import { ServerConnections } from 'lib/jellyfin-apiclient';
 import 'elements/emby-itemscontainer/emby-itemscontainer';
 import 'elements/emby-scroller/emby-scroller';
 import LibraryMenu from 'scripts/libraryMenu';
+import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-item-kind';
 import { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/collection-type';
 import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
 import { stopMultiSelect } from 'components/multiSelect/multiSelect';
+import { isGenreFilterForMusicVideos } from 'utils/musicVideoGenres';
 
 function getInitialLiveTvQuery(instance, params, startIndex = 0, limit = 300) {
     const query = {
@@ -309,7 +311,7 @@ function getItems(instance, params, item, sortBy, startIndex, limit) {
         }
 
         if (item.Type === 'MusicGenre') {
-            query.IncludeItemTypes = 'MusicAlbum';
+            query.IncludeItemTypes = params.type || 'MusicAlbum';
         } else if (item.CollectionType === CollectionType.Movies) {
             query.IncludeItemTypes = 'Movie';
         } else if (item.CollectionType === CollectionType.Tvshows) {
@@ -336,6 +338,13 @@ function getItems(instance, params, item, sortBy, startIndex, limit) {
         instance.queryRecursive = true;
         query.Recursive = true;
         query.IncludeItemTypes = params.type;
+    } else if (
+        item.CollectionType === CollectionType.Musicvideos
+        && isGenreFilterForMusicVideos([ BaseItemKind.MusicVideo ], instance.getFilters().GenreIds)
+    ) {
+        instance.queryRecursive = true;
+        query.Recursive = true;
+        query.IncludeItemTypes = BaseItemKind.MusicVideo;
     } else if (sortBy === 'Random') {
         instance.queryRecursive = true;
         query.IncludeItemTypes = 'Video,Movie,Series,Music,MusicVideo';
