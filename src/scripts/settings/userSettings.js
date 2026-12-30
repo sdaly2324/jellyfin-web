@@ -10,6 +10,7 @@ import { toBoolean } from 'utils/string';
 
 import browser from '../browser';
 import appSettings from './appSettings';
+import { audioNormalizationMode } from './audioNormalizationMode';
 
 const DISPLAY_PREFERENCES_ID = 'usersettings';
 // TODO: We should really update the client ID at some point
@@ -221,7 +222,7 @@ export class UserSettings {
             return this.set('selectAudioNormalization', val, false);
         }
 
-        return this.get('selectAudioNormalization', false) || 'TrackGain';
+        return audioNormalizationMode(this.get('selectAudioNormalization', false));
     }
 
     /**
