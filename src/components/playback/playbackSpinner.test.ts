@@ -15,9 +15,9 @@ describe('showPlaybackSpinner', () => {
         vi.useRealTimers();
     });
 
-    it('waits half a second from one video to the next', () => {
+    it('waits a second from one video to the next', () => {
         showPlaybackSpinner('Video', videoPlayer);
-        vi.advanceTimersByTime(499);
+        vi.advanceTimersByTime(999);
         expect(isShown()).toBe(false);
         vi.advanceTimersByTime(1);
         expect(isShown()).toBe(true);
