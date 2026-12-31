@@ -1,4 +1,5 @@
 import browser from './browser';
+import { supportedDolbyVisionProfilesHevc } from './dolbyVisionHevcProfiles';
 import appSettings from './settings/appSettings';
 import * as userSettings from './settings/userSettings';
 
@@ -273,30 +274,6 @@ function supportsDolbyVision(options) {
     return options.supportsDolbyVision ?? (false
             || browser.safari && ((browser.iOS && browser.iOSVersion >= 13) || browser.osx)
     );
-}
-
-function supportedDolbyVisionProfilesHevc(videoTestElement) {
-    if (browser.xboxOne) return [5, 8];
-
-    const supportedProfiles = [];
-    // Profiles 5/8 4k@24fps
-    if (videoTestElement.canPlayType) {
-        if (videoTestElement
-            .canPlayType('video/mp4; codecs="dvh1.05.06"')
-            .replace(/no/, '')) {
-            supportedProfiles.push(5);
-        }
-        if (
-            videoTestElement
-                .canPlayType('video/mp4; codecs="dvh1.08.06"')
-                .replace(/no/, '')
-            // LG TVs from at least 2020 onwards should support profile 8, but they don't report it.
-            || (browser.web0sVersion >= 4)
-        ) {
-            supportedProfiles.push(8);
-        }
-    }
-    return supportedProfiles;
 }
 
 function supportedDolbyVisionProfileAv1(videoTestElement) {
@@ -1268,7 +1245,7 @@ export default function (options) {
     }
 
     if (supportsDolbyVision(options)) {
-        const profiles = supportedDolbyVisionProfilesHevc(videoTestElement);
+        const profiles = supportedDolbyVisionProfilesHevc(videoTestElement, browser);
         if (profiles.includes(5)) {
             hevcVideoRangeTypes += '|DOVI';
         }
