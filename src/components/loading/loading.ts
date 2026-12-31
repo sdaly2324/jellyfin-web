@@ -1,6 +1,7 @@
 import './loading.scss';
 
 let loader: HTMLDivElement | undefined;
+let showTimeout: ReturnType<typeof setTimeout> | undefined;
 
 function createLoader(): HTMLDivElement {
     const elem = document.createElement('div');
@@ -15,13 +16,21 @@ function createLoader(): HTMLDivElement {
 }
 
 export function show() {
+    clearTimeout(showTimeout);
     if (!loader) {
         loader = createLoader();
     }
     loader.classList.add('mdlSpinnerActive');
 }
 
+/** Shows the spinner once `delayMs` has passed, unless hide() comes first. */
+export function showAfter(delayMs: number) {
+    clearTimeout(showTimeout);
+    showTimeout = setTimeout(show, delayMs);
+}
+
 export function hide() {
+    clearTimeout(showTimeout);
     if (loader) {
         loader.classList.remove('mdlSpinnerActive');
     }
@@ -29,6 +38,7 @@ export function hide() {
 
 const loading = {
     show,
+    showAfter,
     hide
 };
 

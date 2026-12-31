@@ -44,6 +44,7 @@ import { setBackdropTransparency, TRANSPARENCY_LEVEL } from '../../components/ba
 import Events from '../../utils/events.ts';
 import { includesAny } from '../../utils/container.ts';
 import { isHls } from '../../utils/mediaSource.ts';
+import { holdVideoFrame, releaseHeldVideoFrame } from './heldVideoFrame';
 
 const NATIVE_UNSUPPORTED_SUBTITLE_CODECS = ['ssa', 'ass', 'pgssub', 'dvdsub', 'vobsub'];
 const ASS_SUBTITLE_CODECS = ['ssa', 'ass'];
@@ -371,6 +372,12 @@ export class HtmlVideoPlayer {
      * @type {any | undefined}
      */
     #lastProfile;
+
+    /**
+     * Tells the playback manager that the last picture stays up between two videos, so its spinner can wait.
+     * @type {boolean}
+     */
+    holdsLastFrame = true;
 
     constructor() {
         if (browser.edgeUwp) {
@@ -948,6 +955,7 @@ export class HtmlVideoPlayer {
                 elem.pause();
             }
 
+            if (!destroyPlayer) holdVideoFrame(elem);
             onEndedInternal(this, elem, this.onError);
         }
 
@@ -1015,6 +1023,7 @@ export class HtmlVideoPlayer {
          */
         const elem = e.target;
         this.destroyCustomTrack(elem);
+        holdVideoFrame(elem);
         onEndedInternal(this, elem, this.onError);
     };
 
@@ -1109,6 +1118,7 @@ export class HtmlVideoPlayer {
             elem.removeAttribute('controls');
 
             loading.hide();
+            releaseHeldVideoFrame(elem);
 
             seekOnPlaybackStart(this, e.target, this._currentPlayOptions.playerStartPositionTicks, () => {
                 if (this.#currentAssRenderer) {
