@@ -50,6 +50,18 @@ describe('holdVideoFrame', () => {
         expect([...heldFrames(video)]).toEqual([older]);
     });
 
+    it('holds nothing while the video plays in picture in picture, where it would flash in the main window', () => {
+        const video = makeVideo();
+        Object.defineProperty(document, 'pictureInPictureElement', { value: video, configurable: true });
+        const held = holdVideoFrame(video);
+        Reflect.deleteProperty(document, 'pictureInPictureElement');
+        expect(held).toBeNull();
+
+        const safariVideo = makeVideo({ webkitPresentationMode: 'picture-in-picture' });
+        expect(holdVideoFrame(safariVideo)).toBeNull();
+        expect(heldFrames(safariVideo)).toHaveLength(0);
+    });
+
     it('holds nothing when the browser refuses to copy the picture', () => {
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         drawImage.mockImplementation(() => {

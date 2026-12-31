@@ -1,11 +1,18 @@
 const HELD_FRAME_CLASS = 'heldVideoFrame';
 
+/** Whether the video is out in the small window; Safari tells it on the video itself. */
+const isInPictureInPicture = (video: HTMLVideoElement & { webkitPresentationMode?: string }) =>
+    // eslint-disable-next-line compat/compat -- undefined in browsers without it, which is a right "no"
+    document.pictureInPictureElement === video || video.webkitPresentationMode === 'picture-in-picture';
+
 /**
  * Keeps a video's current picture on screen, as a still over the video element, while its source is replaced.
  * Clearing the source wipes the picture, which showed the poster between two videos of a playlist.
- * @returns The still, or null when the video has no picture to keep.
+ * @returns The still, or null when the video has no picture to keep here.
  */
 export function holdVideoFrame(video: HTMLVideoElement): HTMLCanvasElement | null {
+    // The still would flash up in the main window, which shows no picture then.
+    if (isInPictureInPicture(video)) return null;
     if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) return null;
 
     const canvas = document.createElement('canvas');
