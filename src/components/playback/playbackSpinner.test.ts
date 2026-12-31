@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import loading from 'components/loading/loading';
-import { showPlaybackSpinner } from './playbackSpinner';
+import { BETWEEN_VIDEOS_SPINNER_DELAY_MS, showPlaybackSpinner } from './playbackSpinner';
 
 const isShown = () => !!document.querySelector('.mdlSpinnerActive');
 const videoPlayer = { holdsLastFrame: true };
@@ -15,9 +15,9 @@ describe('showPlaybackSpinner', () => {
         vi.useRealTimers();
     });
 
-    it('waits a second from one video to the next', () => {
+    it('waits from one video to the next', () => {
         showPlaybackSpinner('Video', videoPlayer);
-        vi.advanceTimersByTime(999);
+        vi.advanceTimersByTime(BETWEEN_VIDEOS_SPINNER_DELAY_MS - 1);
         expect(isShown()).toBe(false);
         vi.advanceTimersByTime(1);
         expect(isShown()).toBe(true);
