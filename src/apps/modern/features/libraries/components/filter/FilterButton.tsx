@@ -4,6 +4,7 @@ import ArrowForwardIosSharpIcon from '@mui/icons-material/ArrowForwardIosSharp';
 import FilterAlt from '@mui/icons-material/FilterAlt';
 
 import Button from '@mui/material/Button';
+import LinearProgress from '@mui/material/LinearProgress';
 import Popover from '@mui/material/Popover';
 import MuiAccordion, { AccordionProps } from '@mui/material/Accordion';
 import MuiAccordionDetails from '@mui/material/AccordionDetails';
@@ -100,10 +101,6 @@ const FilterButton: FC<FilterButtonProps> = ({
     const open = Boolean(anchorEl);
     const id = open ? 'filter-popover' : undefined;
 
-    const { data: filtersLegacy } = useGetQueryFiltersLegacy(parentId, itemType);
-    const { data: filters } = useGetQueryFilters(parentId, itemType);
-    const { data: studios } = useGetStudios(parentId, itemType);
-
     const handleChange =
         (panel: string) =>
             (event: React.SyntheticEvent, newExpanded: boolean) => {
@@ -171,6 +168,15 @@ const FilterButton: FC<FilterButtonProps> = ({
             || viewType === LibraryTab.Episodes
             || viewType === LibraryTab.Mixed;
     };
+
+    // Each of these reads the whole library on the server (17 s for 900,000 photos), which slows down the items the page
+    // is waiting for. So they wait until the menu is open, and run only for a tab that shows their choices.
+    const { data: filtersLegacy, isLoading: isFiltersLegacyLoading } =
+        useGetQueryFiltersLegacy(parentId, itemType, open && isFiltersLegacyEnabled());
+    const { data: filters, isLoading: isFiltersLoading } =
+        useGetQueryFilters(parentId, itemType, open && isFiltersLanguagesEnabled());
+    const { data: studios, isLoading: isStudiosLoading } =
+        useGetStudios(parentId, itemType, open && isFiltersStudiosEnabled());
 
     return (
         <>
@@ -507,6 +513,7 @@ const FilterButton: FC<FilterButtonProps> = ({
                         </AccordionDetails>
                     </Accordion>
                 )}
+                {(isFiltersLegacyLoading || isFiltersLoading || isStudiosLoading) && <LinearProgress />}
             </Popover>
         </>
     );
