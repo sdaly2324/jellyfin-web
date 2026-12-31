@@ -52,7 +52,9 @@ describe('holdVideoFrame', () => {
 
     it('holds nothing when the browser refuses to copy the picture', () => {
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-        drawImage.mockImplementation(() => { throw new Error('refused'); });
+        drawImage.mockImplementation(() => {
+            throw new Error('refused');
+        });
         const video = makeVideo();
 
         expect(holdVideoFrame(video)).toBeNull();
@@ -63,7 +65,11 @@ describe('holdVideoFrame', () => {
 describe('releaseHeldVideoFrame', () => {
     it('waits for the next video\'s first picture', () => {
         let onFrame: () => void = () => undefined;
-        const video = makeVideo({ requestVideoFrameCallback: (callback: () => void) => { onFrame = callback; } });
+        const video = makeVideo({
+            requestVideoFrameCallback: (callback: () => void) => {
+                onFrame = callback;
+            }
+        });
         holdVideoFrame(video);
 
         releaseHeldVideoFrame(video);

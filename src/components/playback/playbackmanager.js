@@ -40,10 +40,8 @@ import { playbackInfoSubtitleOptions } from './playbackInfoSubtitleOptions.ts';
 import { isAudioBookPlaceholder } from './audioBookPlaceholder.ts';
 import { fetchShuffledPhotos } from './photoShuffleFastStart.ts';
 import { isInPhotoLibrary, isPhotoLibraryType, photosOrElseMedia } from './photoLibraryFolder.ts';
+import { showPlaybackSpinner } from './playbackSpinner.ts';
 import * as bitrateTest from 'utils/bitrateTest';
-
-/** How long a change from one video to the next may take before the spinner shows. */
-const BETWEEN_VIDEOS_SPINNER_DELAY_MS = 3000;
 
 const UNLIMITED_ITEMS = -1;
 
@@ -2477,13 +2475,8 @@ export class PlaybackManager {
             return runInterceptors(item, playOptions)
                 .catch(onInterceptorRejection)
                 .then(() => {
-                    if (!playOptions.fullscreen) return;
-
-                    // From one video to the next the last picture stays up: only a long wait needs a spinner
-                    if (mediaType === MediaType.Video && self._currentPlayer?.holdsLastFrame) {
-                        loading.showAfter(BETWEEN_VIDEOS_SPINNER_DELAY_MS);
-                    } else {
-                        loading.show();
+                    if (playOptions.fullscreen) {
+                        showPlaybackSpinner(mediaType, self._currentPlayer);
                     }
                 })
                 .then(() => detectBitrate(item, mediaType))

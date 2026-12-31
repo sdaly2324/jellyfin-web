@@ -4,7 +4,9 @@ import loading from './loading';
 const isShown = () => !!document.querySelector('.mdlSpinnerActive');
 
 describe('loading.showAfter', () => {
-    beforeEach(() => { vi.useFakeTimers(); });
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
     afterEach(() => {
         loading.hide();
         vi.useRealTimers();
