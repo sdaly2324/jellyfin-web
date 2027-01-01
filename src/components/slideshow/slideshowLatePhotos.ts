@@ -1,6 +1,9 @@
 /** The part of a Swiper with virtual slides that late photos need. */
 export interface VirtualSlidesSwiper {
     destroyed?: boolean
+    /** Whether a change of photo is under way. */
+    animating?: boolean
+    once?: (event: 'transitionEnd', handler: () => void) => void
     virtual: {
         appendSlide: (slides: unknown[]) => void
     }
@@ -29,6 +32,14 @@ export async function appendLatePhotos(
 
     const swiper = currentSwiper();
     if (!photos.length || !swiper || swiper.destroyed) return;
+
+    // Appending redraws the slides; in the middle of a fade that ends it without the transitionend autoplay waits for.
+    if (swiper.animating) {
+        await new Promise<void>(resolve => {
+            swiper.once?.('transitionEnd', resolve);
+        });
+        if (swiper.destroyed) return;
+    }
 
     swiper.virtual.appendSlide(photos);
 }

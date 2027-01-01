@@ -10,6 +10,8 @@ import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { randomInt } from 'utils/number';
 
 import { appendLatePhotos } from './slideshowLatePhotos';
+import { createTvAwakeMarker } from './slideshowKeepTvAwake';
+import { createMorePhotosLoader, forgetDistantSlides } from './slideshowMorePhotos';
 import { stretchLimit } from './slideshowStretch';
 import { parseSlideshowTransition, swiperTransitionOptions } from './slideshowTransition';
 
@@ -142,6 +144,8 @@ export default function (options) {
     let swiperInstance;
     /** Initialized instance of the dialog containing the Swiper instance. */
     let dialog;
+    /** Keeps the LG TV's screensaver off while photos keep changing. */
+    let tvAwakeMarker;
     /** Options of the slideshow components */
     let currentOptions;
     /** ID of the timeout used to hide the OSD. */
@@ -166,6 +170,7 @@ export default function (options) {
         });
 
         dialog.classList.add('slideshowDialog');
+        tvAwakeMarker = createTvAwakeMarker(dialog);
         // The Stretch Small Photos setting (photoPlayer passes it): the CSS lets each photo fill the screen, and each
         // photo, once loaded, is held to twice its own size. Load events don't bubble, so listen while capturing.
         dialog.classList.toggle('slideshowStretch', !!options.stretch);
@@ -401,6 +406,7 @@ export default function (options) {
 
             swiperInstance.on('autoplayStart', onAutoplayStart);
             swiperInstance.on('autoplayStop', onAutoplayStop);
+            swiperInstance.on('slideChange', tvAwakeMarker.markPhotoChange);
 
             if (useFakeZoomImage) {
                 swiperInstance.on('zoomChange', onZoomChange);
@@ -409,7 +415,15 @@ export default function (options) {
             if (swiperInstance.autoplay?.running) onAutoplayStart();
 
             // A shuffled library opens on a first batch; the rest joins the end here when it comes (null once closed).
-            appendLatePhotos(currentOptions.latePhotos, () => swiperInstance);
+            const latePhotosJoined = appendLatePhotos(currentOptions.latePhotos, () => swiperInstance);
+
+            // Near its end a shuffle fetches more, so it goes through the whole library and then reshuffles.
+            const loadMorePhotos = createMorePhotosLoader(currentOptions.fetchMorePhotos, latePhotosJoined, () => swiperInstance);
+            swiperInstance.on('transitionEnd', (swiper) => {
+                forgetDistantSlides(swiper);
+                loadMorePhotos();
+            });
+            loadMorePhotos();
         });
     }
 
@@ -591,6 +605,7 @@ export default function (options) {
             swiper.destroy(true, true);
             swiperInstance = null;
         }
+        tvAwakeMarker.clear();
 
         inputManager.off(window, onInputCommand);
         /* eslint-disable-next-line compat/compat */

@@ -14,6 +14,23 @@ describe('appendLatePhotos', () => {
         expect(swiper.virtual.appendSlide).toHaveBeenCalledWith(late);
     });
 
+    it('waits for a change under way: joining mid-fade redraws the slides and the fade never reports its end', async () => {
+        let endTransition: () => void = () => undefined;
+        const once = vi.fn((_event: string, done: () => void) => {
+            endTransition = done;
+        });
+        const swiper = { ...fakeSwiper(), animating: true, once };
+        const late = [{ Id: 'a' }];
+
+        const joining = appendLatePhotos(Promise.resolve(late), () => swiper);
+        await vi.waitFor(() => expect(swiper.once).toHaveBeenCalledWith('transitionEnd', expect.any(Function)));
+        expect(swiper.virtual.appendSlide).not.toHaveBeenCalled();
+
+        endTransition();
+        await joining;
+        expect(swiper.virtual.appendSlide).toHaveBeenCalledWith(late);
+    });
+
     it('does nothing for a slideshow given all its photos up front', async () => {
         const currentSwiper = vi.fn(() => fakeSwiper());
 

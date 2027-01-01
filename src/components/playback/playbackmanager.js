@@ -2010,7 +2010,7 @@ export class PlaybackManager {
          * when it holds no photos at all.
          */
         function getPhotoFolderPromise(firstItem, serverId, options, queryOptions) {
-            const fetchPhotos = (limit) => getItemsForPlayback(serverId, mergePlaybackQueries({
+            const photoQuery = (limit) => mergePlaybackQueries({
                 ParentId: firstItem.Id,
                 Filters: 'IsNotFolder',
                 Recursive: true,
@@ -2018,14 +2018,25 @@ export class PlaybackManager {
                 // Only include Photos because we do not handle mixed queues currently
                 MediaTypes: 'Photo',
                 Limit: limit === 'all' ? UNLIMITED_ITEMS : limit
-            }, queryOptions));
+            }, queryOptions);
+            const fetchPhotos = (limit) => getItemsForPlayback(serverId, photoQuery(limit));
+            const fetchPhotoCount = () => {
+                const apiClient = ServerConnections.getApiClient(serverId);
+                // The same photos as fetchPhotos asks for (getItemsForPlayback leaves virtual items out and never counts).
+                return getItems(apiClient, apiClient.getCurrentUserId(), {
+                    ...photoQuery(0), ExcludeLocationTypes: 'Virtual', CollapseBoxSetItems: false, EnableTotalRecordCount: true
+                }).then((result) => result.TotalRecordCount);
+            };
 
             const fetchMedia = () => getMediaFolderPromise(firstItem, serverId, options, queryOptions);
 
             if (options.shuffle) {
-                // Opens the slideshow on a first batch; the photo player adds the rest when it comes.
-                const photos = fetchShuffledPhotos(fetchPhotos).then(function ({ firstBatch, rest }) {
-                    if (firstBatch.length) options.latePhotos = rest;
+                // Opens the slideshow on a first batch; the photo player adds the rest when it comes, and more near the end.
+                const photos = fetchShuffledPhotos(fetchPhotos, fetchPhotoCount).then(function ({ firstBatch, rest, fetchMore }) {
+                    if (firstBatch.length) {
+                        options.latePhotos = rest;
+                        options.fetchMorePhotos = fetchMore;
+                    }
                     return { Items: firstBatch };
                 });
                 return photosOrElseMedia(photos, fetchMedia);
