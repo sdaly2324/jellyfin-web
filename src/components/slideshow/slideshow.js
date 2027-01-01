@@ -9,8 +9,9 @@ import { AppFeature } from 'constants/appFeature';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { randomInt } from 'utils/number';
 
+import { createScreenAwake } from './screenAwake';
+import { createSlideshowKeepAwake } from './slideshowKeepAwake';
 import { appendLatePhotos } from './slideshowLatePhotos';
-import { createTvAwakeMarker } from './slideshowKeepTvAwake';
 import { createMorePhotosLoader, forgetDistantSlides } from './slideshowMorePhotos';
 import { stretchLimit } from './slideshowStretch';
 import { parseSlideshowTransition, swiperTransitionOptions } from './slideshowTransition';
@@ -144,8 +145,8 @@ export default function (options) {
     let swiperInstance;
     /** Initialized instance of the dialog containing the Swiper instance. */
     let dialog;
-    /** Keeps the LG TV's screensaver off while photos keep changing. */
-    let tvAwakeMarker;
+    /** Keeps the screen on, and the LG TV's screensaver off, while photos keep changing. */
+    let keepAwake;
     /** Options of the slideshow components */
     let currentOptions;
     /** ID of the timeout used to hide the OSD. */
@@ -170,7 +171,13 @@ export default function (options) {
         });
 
         dialog.classList.add('slideshowDialog');
-        tvAwakeMarker = createTvAwakeMarker(dialog);
+        keepAwake = createSlideshowKeepAwake(dialog, createScreenAwake({
+            shell: window.NativeShell,
+            // Missing in older browsers, which createScreenAwake allows for.
+            /* eslint-disable-next-line compat/compat */
+            wakeLock: navigator.wakeLock,
+            page: document
+        }));
         // The Stretch Small Photos setting (photoPlayer passes it): the CSS lets each photo fill the screen, and each
         // photo, once loaded, is held to twice its own size. Load events don't bubble, so listen while capturing.
         dialog.classList.toggle('slideshowStretch', !!options.stretch);
@@ -406,7 +413,7 @@ export default function (options) {
 
             swiperInstance.on('autoplayStart', onAutoplayStart);
             swiperInstance.on('autoplayStop', onAutoplayStop);
-            swiperInstance.on('slideChange', tvAwakeMarker.markPhotoChange);
+            swiperInstance.on('slideChange', keepAwake.markPhotoChange);
 
             if (useFakeZoomImage) {
                 swiperInstance.on('zoomChange', onZoomChange);
@@ -605,7 +612,7 @@ export default function (options) {
             swiper.destroy(true, true);
             swiperInstance = null;
         }
-        tvAwakeMarker.clear();
+        keepAwake.clear();
 
         inputManager.off(window, onInputCommand);
         /* eslint-disable-next-line compat/compat */
