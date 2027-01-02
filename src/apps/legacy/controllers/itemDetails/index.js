@@ -2202,9 +2202,9 @@ export default function (view, params) {
             if (e.detail.isRestored) {
                 if (currentItem) {
                     libraryMenu.setTitle('');
-                    renderTrackSelections(page, self, currentItem, true);
                     renderBackdrop(page, currentItem);
                     refreshSelectedVersion();
+                    refreshTrackSelections();
                 }
             } else {
                 reload(self, page, params);
@@ -2231,6 +2231,30 @@ export default function (view, params) {
             currentItem = null;
             self._currentPlaybackMediaSources = null;
             self.currentRecordingFields = null;
+        });
+    }
+
+    // Fork (sean): Play sends the track menus as an explicit choice, and the server remembers it. After playback they must
+    // come from a fresh item: the one loaded before playing still has the old tracks, and would undo the user's pick.
+    // Until it arrives, and if it can't be fetched, the menus keep what they showed.
+    function refreshTrackSelections() {
+        if (!currentItem.MediaSources) {
+            renderTrackSelections(view, self, currentItem, true);
+            return;
+        }
+
+        const apiClient = ServerConnections.getApiClient(currentItem.ServerId);
+        apiClient.getItem(apiClient.getCurrentUserId(), currentItem.Id).then(function (item) {
+            // The page was closed, or shows another version now.
+            if (currentItem?.Id !== item.Id) {
+                return;
+            }
+
+            currentItem = item;
+            renderTrackSelections(view, self, item, true);
+            reloadPlayButtons(view, item);
+        }).catch(function (err) {
+            console.error('[ItemDetails] failed to refresh the track menus', err);
         });
     }
 
