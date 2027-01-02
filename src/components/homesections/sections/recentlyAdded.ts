@@ -15,52 +15,48 @@ import { appRouter } from 'components/router/appRouter';
 import globalize from 'lib/globalize';
 import ServerConnections from 'lib/jellyfin-apiclient/ServerConnections';
 import { queryClient } from 'utils/query/queryClient';
+import { findSavedAnswer } from 'utils/query/savedAnswer';
 
 import type { SectionContainerElement, SectionOptions } from './section';
 
-function getFetchLatestItemsFn(
+function getLatestItemsQuery(
     apiClient: ApiClient,
     user: UserDto | undefined,
     parentId: string | undefined,
     collectionType: string | null | undefined,
     { enableOverflow }: SectionOptions
 ) {
-    return function () {
-        const api = ServerConnections.getApi(apiClient.serverId());
+    const api = ServerConnections.getApi(apiClient.serverId());
 
-        let limit = 16;
+    let limit = 16;
 
-        if (enableOverflow) {
-            if (collectionType === CollectionType.Music) {
-                limit = 30;
-            }
-        } else if (collectionType === CollectionType.Tvshows) {
-            limit = 5;
-        } else if (collectionType === CollectionType.Music) {
-            limit = 9;
-        } else {
-            limit = 8;
+    if (enableOverflow) {
+        if (collectionType === CollectionType.Music) {
+            limit = 30;
         }
+    } else if (collectionType === CollectionType.Tvshows) {
+        limit = 5;
+    } else if (collectionType === CollectionType.Music) {
+        limit = 9;
+    } else {
+        limit = 8;
+    }
 
-        const options = {
-            userId: user?.Id,
-            limit,
-            fields: [
-                ItemFields.PrimaryImageAspectRatio,
-                ItemFields.Path
-            ],
-            imageTypeLimit: 1,
-            enableImageTypes: [
-                ImageType.Primary,
-                ImageType.Backdrop,
-                ImageType.Thumb
-            ],
-            parentId
-        };
-
-        return queryClient
-            .fetchQuery(getLatestMediaQuery(api, options));
-    };
+    return getLatestMediaQuery(api, {
+        userId: user?.Id,
+        limit,
+        fields: [
+            ItemFields.PrimaryImageAspectRatio,
+            ItemFields.Path
+        ],
+        imageTypeLimit: 1,
+        enableImageTypes: [
+            ImageType.Primary,
+            ImageType.Backdrop,
+            ImageType.Thumb
+        ],
+        parentId
+    });
 }
 
 function getLatestItemsHtmlFn(
@@ -140,7 +136,9 @@ function renderLatestSection(
 
     const itemsContainer: SectionContainerElement | null = elem.querySelector('.itemsContainer');
     if (!itemsContainer) return;
-    itemsContainer.fetchData = getFetchLatestItemsFn(apiClient, user, parent.Id, parent.CollectionType, options);
+    const getQuery = () => getLatestItemsQuery(apiClient, user, parent.Id, parent.CollectionType, options);
+    itemsContainer.fetchData = () => queryClient.fetchQuery(getQuery());
+    itemsContainer.getSavedData = () => findSavedAnswer(getQuery().queryKey);
     itemsContainer.getItemsHtml = getLatestItemsHtmlFn(parent.Type, parent.CollectionType, options);
     itemsContainer.parentContainer = elem;
 }

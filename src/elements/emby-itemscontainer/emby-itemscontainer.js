@@ -12,6 +12,9 @@ import loading from '../../components/loading/loading';
 import focusManager from '../../components/focusManager';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
+import { replaceEqualDeep } from '@tanstack/react-query';
+
+import { readRowFocus, restoreRowFocus } from './rowFocus';
 
 const ItemsContainerPrototype = Object.create(HTMLDivElement.prototype);
 
@@ -327,6 +330,8 @@ ItemsContainerPrototype.detachedCallback = function () {
     removeNotificationEvent(this, 'playbackstop', playbackManager);
 
     this.fetchData = null;
+    this.getSavedData = null;
+    this.drawnData = null;
     this.getItemsHtml = null;
     this.parentContainer = null;
 };
@@ -369,8 +374,54 @@ ItemsContainerPrototype.refreshItems = function () {
 
     this.needsRefresh = false;
 
+    if (this.getSavedData) {
+        return refreshFromSavedData(this);
+    }
+
     return this.fetchData().then(onDataFetched.bind(this));
 };
+
+/**
+ * Refreshes a container that opted in with getSavedData (the Home rows): with nothing drawn yet it draws the saved
+ * answer at once, then it redraws only when the server's answer is different.
+ */
+function refreshFromSavedData(itemsContainer) {
+    if (!itemsContainer.drawnData) {
+        const savedData = itemsContainer.getSavedData();
+        if (savedData) {
+            drawData(itemsContainer, savedData);
+        }
+    }
+
+    return itemsContainer.fetchData().then(data => {
+        // The view was unloaded while the request was still pending.
+        if (!itemsContainer.getItemsHtml) return;
+
+        const { drawnData } = itemsContainer;
+        // replaceEqualDeep returns its first argument when both are equal.
+        if (drawnData && replaceEqualDeep(drawnData, data) === drawnData) {
+            resetRefreshInterval(itemsContainer);
+            return;
+        }
+
+        drawData(itemsContainer, data);
+    }, err => {
+        // What is on screen may be an old saved answer: ask again the next time the view is shown.
+        itemsContainer.needsRefresh = true;
+        throw err;
+    });
+}
+
+function drawData(itemsContainer, data) {
+    const rowFocus = readRowFocus(itemsContainer);
+
+    onDataFetched.call(itemsContainer, data);
+    itemsContainer.drawnData = data;
+
+    if (rowFocus) {
+        restoreRowFocus(itemsContainer, rowFocus);
+    }
+}
 
 ItemsContainerPrototype.notifyRefreshNeeded = function (isInForeground) {
     if (this.paused) {
@@ -434,7 +485,8 @@ function onDataFetched(result) {
     let focusId;
     let hasActiveElement;
 
-    if (this.contains(activeElement)) {
+    // A container with saved data puts the focus back itself (drawData).
+    if (!this.getSavedData && this.contains(activeElement)) {
         hasActiveElement = true;
         focusId = activeElement.getAttribute('data-id');
     }

@@ -444,12 +444,13 @@ function getCardFooterText(item, apiClient, options, footerClass, progressHtml, 
                 lines.push(escapeHtml(getAudioBookAuthor(item)));
             } else if (flags.isOuterFooter && item.AlbumArtists?.length) {
                 const artistText = item.AlbumArtists
-                    .map(artist => {
-                        artist.ServerId = serverId;
-                        artist.Type = BaseItemKind.MusicArtist;
-                        artist.IsFolder = true;
-                        return getTextActionButton(artist);
-                    })
+                    // A copy: the item is the cached answer, which the Home rows compare with the server's next one.
+                    .map(artist => getTextActionButton({
+                        ...artist,
+                        ServerId: serverId,
+                        Type: BaseItemKind.MusicArtist,
+                        IsFolder: true
+                    }))
                     .join(' / ');
                 lines.push(artistText);
             } else {

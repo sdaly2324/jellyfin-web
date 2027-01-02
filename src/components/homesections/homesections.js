@@ -55,7 +55,11 @@ function getAllSectionsToShow(userSettings) {
     return sections;
 }
 
-export function loadSections(elem, apiClient, user, userSettings) {
+/**
+ * Loads the Home sections; resolves when the server has answered for every row.
+ * @param {Function} [onSavedRowsDrawn] Called before that, once the rows with a saved answer are on screen.
+ */
+export function loadSections(elem, apiClient, user, userSettings, onSavedRowsDrawn) {
     const api = ServerConnections.getApi(apiClient.serverId());
     const userId = user.Id || apiClient.getCurrentUserId();
     return queryClient
@@ -82,7 +86,12 @@ export function loadSections(elem, apiClient, user, userSettings) {
                 return Promise.all(promises)
                     // Timeout for polyfilled CustomElements (webOS 1.2)
                     .then(() => new Promise((resolve) => setTimeout(resolve, 0)))
-                    .then(() => resume(elem, { refresh: true }));
+                    .then(() => {
+                        // Draws every saved row before it returns; the promise waits for the server.
+                        const refreshed = resume(elem, { refresh: true });
+                        if (hasDrawnRow(elem)) onSavedRowsDrawn?.();
+                        return refreshed;
+                    });
             } else {
                 let noLibDescription;
                 if (user.Policy?.IsAdministrator) {
@@ -107,10 +116,15 @@ export function loadSections(elem, apiClient, user, userSettings) {
         });
 }
 
+function hasDrawnRow(elem) {
+    return Array.from(elem.querySelectorAll('.itemsContainer')).some(({ drawnData }) => !!drawnData);
+}
+
 export function destroySections(elem) {
     const elems = elem.querySelectorAll('.itemsContainer');
     for (const e of elems) {
         e.fetchData = null;
+        e.getSavedData = null;
         e.parentContainer = null;
         e.getItemsHtml = null;
     }

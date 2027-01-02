@@ -28,13 +28,19 @@ class HomeTab {
         const apiClient = this.apiClient;
         this.destroyHomeSections();
         this.sectionsRendered = true;
+
+        // Focus once: after the saved rows are drawn the remote may already have moved on.
+        let hasFocused = false;
+        const focusOnce = () => {
+            if (options.autoFocus && !hasFocused) {
+                hasFocused = !!focusManager.autoFocus(view);
+            }
+        };
+
         return apiClient.getCurrentUser()
-            .then(user => homeSections.loadSections(view.querySelector('.sections'), apiClient, user, userSettings))
-            .then(() => {
-                if (options.autoFocus) {
-                    focusManager.autoFocus(view);
-                }
-            }).catch(err => {
+            .then(user => homeSections.loadSections(view.querySelector('.sections'), apiClient, user, userSettings, focusOnce))
+            .then(focusOnce)
+            .catch(err => {
                 console.error(err);
             });
     }

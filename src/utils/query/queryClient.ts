@@ -7,9 +7,9 @@ import { get, set, del } from 'idb-keyval';
 /** HTTP status code for unauthorized requests. */
 const HTTP_UNAUTHORIZED = 401;
 /** Maximum garbage collection time. Set to 24 hours for persistence. */
-const MAX_GC_TIME = 24 * 60 * 60 * 1000;
+export const MAX_GC_TIME = 24 * 60 * 60 * 1000;
 /** Maximum stale time. Set to 1 minute for query reuse. */
-const MAX_STALENESS = 60 * 1000;
+export const MAX_STALENESS = 60 * 1000;
 /** Maximum number of retries for failed queries. */
 const MAX_RETRIES = 2;
 

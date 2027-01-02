@@ -13,40 +13,39 @@ import ServerConnections from 'lib/jellyfin-apiclient/ServerConnections';
 import type { UserSettings } from 'scripts/settings/userSettings';
 import { toIsoDateOnlyString } from 'utils/date';
 import { queryClient } from 'utils/query/queryClient';
+import { findSavedAnswer } from 'utils/query/savedAnswer';
 
 import type { SectionContainerElement, SectionOptions } from './section';
 
-function getNextUpFetchFn(
+function getNextUpRowQuery(
     apiClient: ApiClient,
     userSettings: UserSettings,
     { enableOverflow }: SectionOptions
 ) {
-    return function () {
-        const api = ServerConnections.getApi(apiClient.serverId());
-        const oldestDateForNextUp = new Date();
-        oldestDateForNextUp.setDate(oldestDateForNextUp.getDate() - userSettings.maxDaysForNextUp());
-        return queryClient
-            .fetchQuery(getNextUpQuery(api, {
-                userId: apiClient.getCurrentUserId(),
-                limit: enableOverflow ? 24 : 15,
-                fields: [
-                    ItemFields.PrimaryImageAspectRatio,
-                    ItemFields.DateCreated,
-                    ItemFields.Path,
-                    ItemFields.MediaSourceCount
-                ],
-                imageTypeLimit: 1,
-                enableImageTypes: [
-                    ImageType.Primary,
-                    ImageType.Backdrop,
-                    ImageType.Thumb
-                ],
-                enableTotalRecordCount: false,
-                nextUpDateCutoff: toIsoDateOnlyString(oldestDateForNextUp),
-                enableResumable: false,
-                enableRewatching: userSettings.enableRewatchingInNextUp()
-            }));
-    };
+    const api = ServerConnections.getApi(apiClient.serverId());
+    const oldestDateForNextUp = new Date();
+    oldestDateForNextUp.setDate(oldestDateForNextUp.getDate() - userSettings.maxDaysForNextUp());
+
+    return getNextUpQuery(api, {
+        userId: apiClient.getCurrentUserId(),
+        limit: enableOverflow ? 24 : 15,
+        fields: [
+            ItemFields.PrimaryImageAspectRatio,
+            ItemFields.DateCreated,
+            ItemFields.Path,
+            ItemFields.MediaSourceCount
+        ],
+        imageTypeLimit: 1,
+        enableImageTypes: [
+            ImageType.Primary,
+            ImageType.Backdrop,
+            ImageType.Thumb
+        ],
+        enableTotalRecordCount: false,
+        nextUpDateCutoff: toIsoDateOnlyString(oldestDateForNextUp),
+        enableResumable: false,
+        enableRewatching: userSettings.enableRewatchingInNextUp()
+    });
 }
 
 function getNextUpItemsHtmlFn(
@@ -115,7 +114,10 @@ export function loadNextUp(
 
     const itemsContainer: SectionContainerElement | null = elem.querySelector('.itemsContainer');
     if (!itemsContainer) return;
-    itemsContainer.fetchData = getNextUpFetchFn(apiClient, userSettings, options);
+    const getQuery = () => getNextUpRowQuery(apiClient, userSettings, options);
+    itemsContainer.fetchData = () => queryClient.fetchQuery(getQuery());
+    // The cutoff moves every day: without leaving it out, the first launch of a day would find nothing saved.
+    itemsContainer.getSavedData = () => findSavedAnswer(getQuery().queryKey, 'nextUpDateCutoff');
     itemsContainer.getItemsHtml = getNextUpItemsHtmlFn(userSettings.useEpisodeImagesInNextUpAndResume(), options);
     itemsContainer.parentContainer = elem;
 }

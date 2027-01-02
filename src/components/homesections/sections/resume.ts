@@ -10,6 +10,7 @@ import { getBackdropShape, getPortraitShape } from 'components/cardbuilder/utils
 import globalize from 'lib/globalize';
 import ServerConnections from 'lib/jellyfin-apiclient/ServerConnections';
 import { queryClient } from 'utils/query/queryClient';
+import { findSavedAnswer } from 'utils/query/savedAnswer';
 import type { UserSettings } from 'scripts/settings/userSettings';
 
 import type { SectionContainerElement, SectionOptions } from './section';
@@ -19,32 +20,27 @@ const dataMonitorHints: Record<string, string> = {
     Video: 'videoplayback,markplayed'
 };
 
-function getItemsToResumeFn(
+function getItemsToResumeQuery(
     apiClient: ApiClient,
     mediaType: MediaType,
     { enableOverflow }: SectionOptions
 ) {
-    return function () {
-        const api = ServerConnections.getApi(apiClient.serverId());
-        const limit = enableOverflow ? 12 : 5;
+    const api = ServerConnections.getApi(apiClient.serverId());
+    const limit = enableOverflow ? 12 : 5;
 
-        const options = {
-            userId: apiClient.getCurrentUserId(),
-            limit,
-            fields: [ ItemFields.PrimaryImageAspectRatio ],
-            imageTypeLimit: 1,
-            enableImageTypes: [
-                ImageType.Primary,
-                ImageType.Backdrop,
-                ImageType.Thumb
-            ],
-            enableTotalRecordCount: false,
-            mediaTypes: [ mediaType ]
-        };
-
-        return queryClient
-            .fetchQuery(getResumeItemsQuery(api, options));
-    };
+    return getResumeItemsQuery(api, {
+        userId: apiClient.getCurrentUserId(),
+        limit,
+        fields: [ ItemFields.PrimaryImageAspectRatio ],
+        imageTypeLimit: 1,
+        enableImageTypes: [
+            ImageType.Primary,
+            ImageType.Backdrop,
+            ImageType.Thumb
+        ],
+        enableTotalRecordCount: false,
+        mediaTypes: [ mediaType ]
+    });
 }
 
 function getItemsToResumeHtmlFn(
@@ -107,7 +103,9 @@ export function loadResume(
 
     const itemsContainer: SectionContainerElement | null = elem.querySelector('.itemsContainer');
     if (!itemsContainer) return;
-    itemsContainer.fetchData = getItemsToResumeFn(apiClient, mediaType, options);
+    const getQuery = () => getItemsToResumeQuery(apiClient, mediaType, options);
+    itemsContainer.fetchData = () => queryClient.fetchQuery(getQuery());
+    itemsContainer.getSavedData = () => findSavedAnswer(getQuery().queryKey);
     itemsContainer.getItemsHtml = getItemsToResumeHtmlFn(userSettings.useEpisodeImagesInNextUpAndResume(), mediaType, options);
     itemsContainer.parentContainer = elem;
 }
