@@ -12,11 +12,10 @@ import { ServerConnections } from 'lib/jellyfin-apiclient';
 import 'elements/emby-itemscontainer/emby-itemscontainer';
 import 'elements/emby-scroller/emby-scroller';
 import LibraryMenu from 'scripts/libraryMenu';
-import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-item-kind';
 import { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/collection-type';
 import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
 import { stopMultiSelect } from 'components/multiSelect/multiSelect';
-import { isGenreFilterForMusicVideos } from 'utils/musicVideoGenres';
+import { musicVideoSearchTypesInList } from 'utils/musicVideoFilters';
 
 function getInitialLiveTvQuery(instance, params, startIndex = 0, limit = 300) {
     const query = {
@@ -334,21 +333,23 @@ function getItems(instance, params, item, sortBy, startIndex, limit) {
         SortBy: sortBy
     };
 
+    const musicVideoTypes = item.CollectionType === CollectionType.Musicvideos ?
+        musicVideoSearchTypesInList(instance.getFilters()) :
+        null;
+
     if (params.type) {
         instance.queryRecursive = true;
         query.Recursive = true;
         query.IncludeItemTypes = params.type;
-    } else if (
-        item.CollectionType === CollectionType.Musicvideos
-        && isGenreFilterForMusicVideos([ BaseItemKind.MusicVideo ], instance.getFilters().GenreIds)
-    ) {
-        instance.queryRecursive = true;
-        query.Recursive = true;
-        query.IncludeItemTypes = BaseItemKind.MusicVideo;
     } else if (sortBy === 'Random') {
+        // Shuffle plays what it gets: never folders, which a favorite music video search finds too.
         instance.queryRecursive = true;
         query.IncludeItemTypes = 'Video,Movie,Series,Music,MusicVideo';
         query.Recursive = true;
+    } else if (musicVideoTypes) {
+        instance.queryRecursive = true;
+        query.Recursive = true;
+        query.IncludeItemTypes = musicVideoTypes.join(',');
     }
 
     return apiClient.getItems(apiClient.getCurrentUserId(), modifyQueryWithFilters(instance, query));
