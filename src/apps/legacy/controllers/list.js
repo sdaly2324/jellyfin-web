@@ -16,6 +16,7 @@ import { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/collec
 import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
 import { stopMultiSelect } from 'components/multiSelect/multiSelect';
 import { musicVideoSearchTypesInList } from 'utils/musicVideoFilters';
+import { findMusicVideosToPlay, MAX_MUSIC_VIDEOS_TO_PLAY } from 'utils/musicVideoPlayback';
 
 function getInitialLiveTvQuery(instance, params, startIndex = 0, limit = 300) {
     const query = {
@@ -342,7 +343,7 @@ function getItems(instance, params, item, sortBy, startIndex, limit) {
         query.Recursive = true;
         query.IncludeItemTypes = params.type;
     } else if (sortBy === 'Random') {
-        // Shuffle plays what it gets: never folders, which a favorite music video search finds too.
+        // Shuffle plays what it gets: never folders.
         instance.queryRecursive = true;
         query.IncludeItemTypes = 'Video,Movie,Series,Music,MusicVideo';
         query.Recursive = true;
@@ -353,6 +354,46 @@ function getItems(instance, params, item, sortBy, startIndex, limit) {
     }
 
     return apiClient.getItems(apiClient.getCurrentUserId(), modifyQueryWithFilters(instance, query));
+}
+
+/** The clips to play for the filters of a music video library's folders. */
+function findFilteredMusicVideos(instance, library, searchTypes, isShuffle) {
+    const apiClient = ServerConnections.getApiClient(library.ServerId);
+
+    return findMusicVideosToPlay(async (types, folderId) => {
+        const query = modifyQueryWithFilters(instance, {
+            Limit: MAX_MUSIC_VIDEOS_TO_PLAY,
+            ParentId: folderId || library.Id,
+            Recursive: true,
+            IncludeItemTypes: types.join(','),
+            SortBy: isShuffle ? 'Random' : null
+        });
+
+        if (folderId) {
+            // The folder's being a favorite and its letter say nothing of its clips.
+            query.Filters = query.Filters?.split(',').filter(name => name !== 'IsFavorite').join(',') || null;
+            delete query.NameStartsWith;
+            delete query.NameLessThan;
+        }
+
+        const result = await apiClient.getItems(apiClient.getCurrentUserId(), query);
+        return result.Items;
+    }, searchTypes, isShuffle);
+}
+
+/** What Play All or Shuffle plays when a filter is picked, or when the view is not one item's. */
+async function getItemsToPlay(instance, item, isShuffle) {
+    if (item?.CollectionType === CollectionType.Musicvideos && !instance.params.type) {
+        const searchTypes = musicVideoSearchTypesInList(instance.getFilters());
+
+        // A letter among played or unplayed folders is the letter of the folders, not of their clips.
+        if (searchTypes || !instance.alphaPicker?.value()) {
+            return findFilteredMusicVideos(instance, item, searchTypes, isShuffle);
+        }
+    }
+
+    const result = await getItems(instance, instance.params, item, isShuffle ? 'Random' : null, 0, 300);
+    return result.Items;
 }
 
 function getItem(params) {
@@ -769,9 +810,9 @@ class ItemsView {
                     autoplay: true
                 });
             } else {
-                getItems(self, self.params, currentItem, null, 0, 300).then(function (result) {
+                getItemsToPlay(self, currentItem, false).then(function (items) {
                     playbackManager.play({
-                        items: result.Items,
+                        items,
                         autoplay: true
                     });
                 });
@@ -800,9 +841,9 @@ class ItemsView {
             if (currentItem && !self.hasFilters) {
                 playbackManager.shuffle(currentItem);
             } else {
-                getItems(self, self.params, currentItem, 'Random', 0, 300).then(function (result) {
+                getItemsToPlay(self, currentItem, true).then(function (items) {
                     playbackManager.play({
-                        items: result.Items,
+                        items,
                         autoplay: true
                     });
                 });

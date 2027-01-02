@@ -4,6 +4,7 @@ import Button from '@mui/material/Button';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 
 import { useLibrary } from 'apps/modern/features/libraries/hooks/useLibrary';
+import { usePlayFilteredMusicVideos } from 'apps/modern/features/libraries/hooks/usePlayFilteredMusicVideos';
 import { playbackManager } from 'components/playback/playbackmanager';
 import globalize from 'lib/globalize';
 import { getFiltersQuery } from 'utils/items';
@@ -33,8 +34,16 @@ const PlayAllButton: FC<PlayAllButtonProps> = ({
     const { itemsResult } = useLibrary();
     const isPending = itemsResult?.isPending ?? true;
     const totalRecordCount = itemsResult?.data?.TotalRecordCount ?? 0;
+    const playFilteredMusicVideos = usePlayFilteredMusicVideos({ item, viewType, collectionType, libraryViewSettings });
 
     const play = useCallback(() => {
+        if (playFilteredMusicVideos) {
+            playFilteredMusicVideos(false).catch(err => {
+                console.error('[PlayAllButton] failed to play', err);
+            });
+            return;
+        }
+
         // For the Homevideos library Videos tab, pass items directly to playback since
         // the playback manager hardcodes MediaTypes: 'Photo' for the Homevideos library
         // which would exclude videos from the queue
@@ -63,7 +72,7 @@ const PlayAllButton: FC<PlayAllButtonProps> = ({
                 console.error('[PlayAllButton] failed to play', err);
             });
         }
-    }, [collectionType, hasFilters, item, items, libraryViewSettings, viewType]);
+    }, [collectionType, hasFilters, item, items, libraryViewSettings, playFilteredMusicVideos, viewType]);
 
     return (
         <Button

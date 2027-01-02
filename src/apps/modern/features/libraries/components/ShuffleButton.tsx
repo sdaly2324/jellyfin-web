@@ -5,6 +5,7 @@ import Shuffle from '@mui/icons-material/Shuffle';
 import Button from '@mui/material/Button';
 
 import { useLibrary } from 'apps/modern/features/libraries/hooks/useLibrary';
+import { usePlayFilteredMusicVideos } from 'apps/modern/features/libraries/hooks/usePlayFilteredMusicVideos';
 import { playbackManager } from 'components/playback/playbackmanager';
 import globalize from 'lib/globalize';
 import { getFiltersQuery } from 'utils/items';
@@ -34,8 +35,18 @@ const ShuffleButton: FC<ShuffleButtonProps> = ({
     const { itemsResult } = useLibrary();
     const isPending = itemsResult?.isPending ?? true;
     const totalRecordCount = itemsResult?.data?.TotalRecordCount ?? 0;
+    const playFilteredMusicVideos = usePlayFilteredMusicVideos({ item, viewType, collectionType, libraryViewSettings });
+    // A single artist folder can hold many clips
+    const minRecordCount = playFilteredMusicVideos ? 1 : 2;
 
     const shuffle = useCallback(() => {
+        if (playFilteredMusicVideos) {
+            playFilteredMusicVideos(true).catch(err => {
+                console.error('[ShuffleButton] failed to play', err);
+            });
+            return;
+        }
+
         // For the Homevideos library Videos tab, pass items directly to playback since
         // the playback manager hardcodes MediaTypes: 'Photo' for the Homevideos library
         // which would exclude videos from the queue
@@ -54,14 +65,14 @@ const ShuffleButton: FC<ShuffleButtonProps> = ({
                 console.error('[ShuffleButton] failed to play', err);
             });
         }
-    }, [collectionType, hasFilters, item, items, libraryViewSettings, viewType]);
+    }, [collectionType, hasFilters, item, items, libraryViewSettings, playFilteredMusicVideos, viewType]);
 
     return (
         <Button
             title={globalize.translate('Shuffle')}
             startIcon={isTextVisible ? <Shuffle /> : undefined}
             onClick={shuffle}
-            disabled={isPending || totalRecordCount <= 1}
+            disabled={isPending || totalRecordCount < minRecordCount}
         >
             {isTextVisible ? (
                 globalize.translate('Shuffle')
