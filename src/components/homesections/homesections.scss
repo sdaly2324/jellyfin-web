@@ -1,3 +1,17 @@
+/* A TV's browser plans the graphics layers of the whole page again on every sideways press. With all rows in that plan
+   the picture froze for about 350 ms a press on an LG C4; it takes about 30 ms when the rows off screen are skipped.
+   A row is skipped only once its scroller has measured it (offScreenRows.ts). The browser remembers the row's own height
+   for when it is skipped; the 20em are for a row whose height it doesn't know. flow-root: the scroller's negative bottom
+   margin counts inside the row from the start, as it does once the row may be skipped, so that the height stays true. */
+.layout-tv .homeSectionsContainer .verticalSection {
+    display: flow-root;
+    contain-intrinsic-size: auto 20em;
+}
+
+.layout-tv .homeSectionsContainer .measuredRow {
+    content-visibility: auto;
+}
+
 .homeLibraryButtonContainer {
     margin-left: -0.5em;
     margin-right: -0.5em;

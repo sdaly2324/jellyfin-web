@@ -6,6 +6,7 @@ import ServerConnections from 'lib/jellyfin-apiclient/ServerConnections';
 import Dashboard from 'utils/dashboard';
 import { queryClient } from 'utils/query/queryClient';
 
+import { skipRowsOffScreen } from './offScreenRows';
 import { loadRecordings } from './sections/activeRecordings';
 import { loadLibraryButtons } from './sections/libraryButtons';
 import { loadLibraryTiles } from './sections/libraryTiles';
@@ -87,6 +88,8 @@ export function loadSections(elem, apiClient, user, userSettings, onSavedRowsDra
                     // Timeout for polyfilled CustomElements (webOS 1.2)
                     .then(() => new Promise((resolve) => setTimeout(resolve, 0)))
                     .then(() => {
+                        if (layoutManager.tv) skipRowsOffScreen(elem);
+
                         // Draws every saved row before it returns; the promise waits for the server.
                         const refreshed = resume(elem, { refresh: true });
                         if (hasDrawnRow(elem)) onSavedRowsDrawn?.();
